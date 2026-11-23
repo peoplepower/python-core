@@ -13,11 +13,11 @@ is built: the entry point, adapter, configuration, CLI, and test patterns.
 
 | Directory | Contents |
 | --- | --- |
-| `architecture/` | Repo layout, request flow, entry-point factories, configuration |
+| `architecture/` | [Repo layout](/architecture/repo-layout.md), request flow, entry-point factories, configuration |
 | `apis/` | API surface map and authentication flows |
 | `cli/` | The `caredaily` Click CLI |
 | `testing/` | The mocked-adapter unittest pattern |
-| `playbooks/` | How to add knowledge and keep it fresh |
+| `playbooks/` | How to [add knowledge](/playbooks/adding-knowledge.md) and keep it fresh |
 | `tools/` | `okf.py` (index / validate / freshness / viz) |
 
 ## Working on the bundle

@@ -35,7 +35,7 @@ server dropped those endpoints in API spec v65. Escalations (spec v65,
 `/cloud/json/escalations`) live on `Locations` alongside narratives.
 
 Spec v67 (SDK 1.0.4) added no classes. Event subscriptions
-(`/cloud/json/eventSubscriptions`) live on `UserCommunication`. Admin staff
+(`/cloud/json/eventSubscriptions`) live on `UserCommunication`. [Admin staff](bundle://developer-knowledge/apis/platform/staff-users.md)
 (`/admin/json/organizations/{organizationId}/staff`), `add_brand` and
 `upload_notification_template` live on admin `Organizations`.
 
