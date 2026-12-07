@@ -1,5 +1,10 @@
 # Log
 
+## 2026-12-07
+### Graph gardening
+* Linked the orphan concepts [Repo layout](/architecture/repo-layout.md) and [Adding knowledge](/playbooks/adding-knowledge.md) from the bundle README layout table (carried forward, `main` unchanged).
+* Link changes only. No claims or trust fields changed.
+
 ## 2026-10-06
 ### Graph gardening
 
