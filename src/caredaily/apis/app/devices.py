@@ -584,10 +584,10 @@ class Devices(API):
 
     def get_firmware_jobs(
         self,
+        location_id: int,
         device_id: str = None,
         index: str = None,
         firmware: str = None,
-        user_id: int = None,
     ) -> Result:
         """
         Get Firmware Jobs.
@@ -600,13 +600,13 @@ class Devices(API):
         - 3: Decline
         - 4: Started
 
-        This API allows to retrieve a list of available firmware updates for user devices.
+        This API allows to retrieve a list of available firmware updates for location devices.
 
         Args:
+            location_id: Device location ID (required)
             device_id: Optional filter by device ID
             index: Check update for specific device part
             firmware: Current device firmware version
-            user_id: Device owner ID for access by an administrator
 
         Returns:
             Result: API response with firmware update jobs
@@ -614,18 +614,16 @@ class Devices(API):
         Reference:
             https://app.peoplepowerco.com/cloud/apidocs/cloud.html#tag/Devices/operation/Get%20Firmware%20Jobs
         """
-        params = {}
+        params = {"locationId": location_id}
         if device_id is not None:
             params["deviceId"] = device_id
         if index is not None:
             params["index"] = index
         if firmware is not None:
             params["firmware"] = firmware
-        if user_id is not None:
-            params["userId"] = user_id
         result: Result = self.adapter.get(
             "/cloud/json/fwupdate",
-            ep_params=params if params else None,
+            ep_params=params,
         )
         return result
 
@@ -633,9 +631,9 @@ class Devices(API):
         self,
         device_id: str,
         status: int,
+        location_id: int,
         index: str = None,
         start_date: str = None,
-        user_id: int = None,
     ) -> Result:
         """
         Set Firmware Update Status.
@@ -646,9 +644,9 @@ class Devices(API):
         Args:
             device_id: Device ID (required)
             status: New job status: 2 - approved, 3 - declined (required)
+            location_id: Device location ID (required)
             index: Update firmware of specific device part
             start_date: Firmware update start date
-            user_id: Device owner ID for access by an administrator
 
         Returns:
             Result: API response confirming status update
@@ -657,6 +655,7 @@ class Devices(API):
             https://app.peoplepowerco.com/cloud/apidocs/cloud.html#tag/Devices/operation/Set%20Firmware%20Update%20Status
         """
         params = {
+            "locationId": location_id,
             "deviceId": device_id,
             "status": status,
         }
@@ -664,8 +663,6 @@ class Devices(API):
             params["index"] = index
         if start_date is not None:
             params["startDate"] = start_date
-        if user_id is not None:
-            params["userId"] = user_id
         result: Result = self.adapter.put(
             "/cloud/json/fwupdate",
             ep_params=params,
@@ -780,24 +777,59 @@ class Devices(API):
 
     def get_preregistered_device(
         self,
-        device_id: str,
+        device_id: str | list[str],
     ) -> Result:
         """
-        Get pre-registered device by ID.
+        Get pre-registered devices.
 
-        This API returns device type and model, if this information is pre-registered in the cloud database.
+        This API returns device type, linked proxy, and model for pre-registered
+        devices in the cloud database. The response lists them under `devices`.
 
         Args:
-            device_id: Device ID (required)
+            device_id: Device ID, or a list of device IDs (required)
 
         Returns:
-            Result: API response with device details
+            Result: API response with a `devices` list
 
         Reference:
-            https://app.peoplepowerco.com/cloud/apidocs/cloud.html#tag/Devices/operation/Get%20pre-registered%20device
+            https://app.peoplepowerco.com/cloud/apidocs/cloud.html#tag/Devices/operation/Get%20pre-registered%20devices
         """
         result: Result = self.adapter.get(
-            f"/cloud/json/preregistered/{device_id}",
+            "/cloud/json/preregistered",
+            ep_params={"deviceId": device_id},
+        )
+        return result
+
+    def lock_preregistered_devices(
+        self,
+        device_id: str | list[str],
+        proxy_id: str,
+        lock_time: int,
+    ) -> Result:
+        """
+        Lock pre-registered devices to proxy.
+
+        Temporarily lock pre-registered devices to the requested gateway.
+
+        Args:
+            device_id: Device ID, or a list of device IDs (required)
+            proxy_id: Gateway device ID (required)
+            lock_time: Lock time in seconds (required)
+
+        Returns:
+            Result: API response confirming the lock
+
+        Reference:
+            https://app.peoplepowerco.com/cloud/apidocs/cloud.html#tag/Devices/operation/Lock%20pre-registered%20devices
+        """
+        params = {
+            "deviceId": device_id,
+            "proxyId": proxy_id,
+            "lockTime": lock_time,
+        }
+        result: Result = self.adapter.put(
+            "/cloud/json/preregistered",
+            ep_params=params,
         )
         return result
 

@@ -159,6 +159,19 @@ class TestDeviceMeasurements(unittest.TestCase):
         args, kwargs = self.mock_adapter.post.call_args
         self.assertEqual(kwargs['ep_params']['paramNames'], ['temp', 'humidity'])
         self.assertEqual(kwargs['ep_params']['index'], '0')
+        self.assertNotIn('organizationId', kwargs['ep_params'])
+
+    def test_submit_data_request_with_organization(self):
+        self.mock_adapter.post.return_value = {'requestId': 1}
+        self.dm.submit_data_request(
+            location_id=123,
+            device_id='dev1',
+            start_date_ms=1000,
+            end_date_ms=2000,
+            organization_id=45,
+        )
+        args, kwargs = self.mock_adapter.post.call_args
+        self.assertEqual(kwargs['ep_params']['organizationId'], 45)
 
     def test_get_data_requests(self):
         self.mock_adapter.get.return_value = {'requests': []}

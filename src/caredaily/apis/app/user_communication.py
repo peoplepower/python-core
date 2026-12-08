@@ -95,6 +95,7 @@ class UserCommunication(API):
         token: str,
         badge: bool = None,
         brand: str = None,
+        subscription_type: int = None,
     ) -> Result:
         """
         Register App for Push Notifications.
@@ -106,6 +107,8 @@ class UserCommunication(API):
             token: The iOS notification token or the Android device registration ID (required)
             badge: This app supports badge icons (true/false)
             brand: If set, the app will not receive notifications addressed to different brands
+            subscription_type: Bitmask of where this token can be used:
+                1 = general push notifications (default), 2 = event subscriptions
 
         Returns:
             Result: API response confirming registration
@@ -116,6 +119,7 @@ class UserCommunication(API):
         params = {
             "badge": badge,
             "brand": brand,
+            "subscriptionType": subscription_type,
         }
         params = {k: v for k, v in params.items() if v is not None}
         result: Result = self.adapter.put(
@@ -196,6 +200,7 @@ class UserCommunication(API):
         source_type: int = None,
         delivery_type: int = None,
         notification_type: int = None,
+        escalation_id: int = None,
     ) -> Result:
         """
         Get Notifications.
@@ -210,6 +215,7 @@ class UserCommunication(API):
             source_type: Filter by source type
             delivery_type: Filter by delivery type
             notification_type: Filter by notification type
+            escalation_id: Get notifications related to this escalation
 
         Returns:
             Result: API response with notification history
@@ -225,11 +231,105 @@ class UserCommunication(API):
             "sourceType": source_type,
             "deliveryType": delivery_type,
             "notificationType": notification_type,
+            "escalationId": escalation_id,
         }
         params = {k: v for k, v in params.items() if v is not None}
         result: Result = self.adapter.get(
             "/cloud/json/notifications",
             ep_params=params,
+        )
+        return result
+
+    def subscribe_to_events(
+        self,
+        subscriptions: list[dict],
+        notification_token: str = None,
+        app_name: str = None,
+    ) -> Result:
+        """
+        Subscribe to Events.
+
+        Subscribe the signed in user to location events. Each subscription is for a
+        single location or for an organization. Organization subscriptions are
+        available to organization admins and staff users, and can be narrowed by
+        location tags. A subscription that an existing one already covers is ignored.
+
+        If `notification_token` and `app_name` are given, events are delivered as
+        push notifications to that mobile app.
+
+        Args:
+            subscriptions: Subscription objects (required), each containing:
+                - dataType: Data type (required). Only escalations (11) are supported.
+                - locationId: Location ID. Required if organizationId is not given.
+                - organizationId: Organization ID. Required if locationId is not given.
+                - locationTags: Up to 10 organization location tags to filter events
+                - priority: Minimum event priority
+                - priorityTo: Maximum event priority
+                - escalationTypes: Escalation types to filter events
+            notification_token: Push notification token of the mobile device
+            app_name: Mobile app name. Required if notification_token is given.
+
+        Returns:
+            Result: API response confirming the subscription
+
+        Reference:
+            https://app.peoplepowerco.com/cloud/apidocs/cloud.html#tag/Location-Events/operation/Subscribe%20to%20Events
+        """
+        data = {
+            "subscriptions": subscriptions,
+            "notificationToken": notification_token,
+            "appName": app_name,
+        }
+        data = {k: v for k, v in data.items() if v is not None}
+        result: Result = self.adapter.post(
+            "/cloud/json/eventSubscriptions",
+            ep_json=data,
+        )
+        return result
+
+    def get_event_subscriptions(
+        self,
+    ) -> Result:
+        """
+        Get Event Subscriptions.
+
+        Get all event subscriptions of the signed in user.
+
+        Returns:
+            Result: API response with a `subscriptions` list
+
+        Reference:
+            https://app.peoplepowerco.com/cloud/apidocs/cloud.html#tag/Location-Events/operation/Get%20Event%20Subscriptions
+        """
+        result: Result = self.adapter.get(
+            "/cloud/json/eventSubscriptions",
+        )
+        return result
+
+    def delete_event_subscriptions(
+        self,
+        subscription_id: int | list[int] = None,
+    ) -> Result:
+        """
+        Delete Event Subscriptions.
+
+        Delete event subscriptions of the signed in user. If no subscription IDs are
+        given, all of the user's event subscriptions are deleted.
+
+        Args:
+            subscription_id: Subscription ID, or a list of IDs, to delete
+
+        Returns:
+            Result: API response confirming deletion
+
+        Reference:
+            https://app.peoplepowerco.com/cloud/apidocs/cloud.html#tag/Location-Events/operation/Delete%20Event%20Subscriptions
+        """
+        params = {"subscriptionId": subscription_id}
+        params = {k: v for k, v in params.items() if v is not None}
+        result: Result = self.adapter.delete(
+            "/cloud/json/eventSubscriptions",
+            ep_params=params if params else None,
         )
         return result
 
@@ -394,42 +494,6 @@ class UserCommunication(API):
         """
         result: Result = self.adapter.put(
             f"/cloud/json/feedback/{feedback_id}/{rank}",
-        )
-        return result
-
-    def support(
-        self,
-        support_data: Dict,
-        app_name: str = None,
-        brand: str = None,
-    ) -> Result:
-        """
-        Request Support.
-
-        Submit a support request. If a ticket has been created in a support cloud,
-        then the API returns the ticket ID and the brand name.
-
-        Args:
-            support_data: Support request data including firstName, lastName, email, subject,
-                         text, subscribe (required)
-            app_name: Deprecated in API v61 — use brand instead; mapped to brand when brand
-                      is not provided
-            brand: Brand of support request templates
-
-        Returns:
-            Result: API response with ticket ID and brand information
-
-        Reference:
-            https://app.peoplepowerco.com/cloud/apidocs/cloud.html#tag/User-Communications/operation/Request%20Support
-        """
-        params = {
-            "brand": brand if brand is not None else app_name,
-        }
-        params = {k: v for k, v in params.items() if v is not None}
-        result: Result = self.adapter.post(
-            "/cloud/json/support",
-            ep_json=support_data,
-            ep_params=params,
         )
         return result
 

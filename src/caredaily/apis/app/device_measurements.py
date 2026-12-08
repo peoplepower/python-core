@@ -116,44 +116,6 @@ class DeviceMeasurements(API):
             ep_params=params,
         )
 
-    def send_device_commands(
-        self,
-        location_id: int,
-        devices: List[Dict],
-    ):
-        """
-        This API allows to send commands to multiple devices simultaneously.
-
-        This operation is not atomic. It will try to execute all commands in the same order, as they are provided.
-        If some command fails, it will execute the next one. The result code is returned for each command.
-
-        Args:
-            location_id: Location ID where the device is registered
-            devices: List of device command objects, each containing:
-                - deviceId: Device ID (required)
-                - commandType: Command type (required)
-                - commandTimeout: Command timeout in milliseconds (required)
-                - params: List of parameter objects, each containing:
-                    - name: Parameter name (required)
-                    - value: Parameter value (required)
-                    - index: Parameter index (optional)
-                - comment: Optional comment explaining why this command has been sent
-
-        Returns:
-            Result: API response confirming command was sent
-
-        Reference:
-            https://app.peoplepowerco.com/cloud/apidocs/cloud.html#tag/Device-Measurements/operation/Send%20a%20Command
-        """
-        data = {
-            "devices": devices,
-        }
-        result: Result = self.adapter.put(
-            "/cloud/json/parameters",
-            ep_json=data,
-        )
-        return result
-
     def device_readings_history(
         self,
         device_id: str,
@@ -338,6 +300,7 @@ class DeviceMeasurements(API):
         end_date_ms: int,
         param_names: List[str] = None,
         index: str = None,
+        organization_id: int = None,
     ):
         """
         Submit a request to retrieve device data asynchronously.
@@ -349,6 +312,8 @@ class DeviceMeasurements(API):
             end_date_ms: End timestamp in milliseconds
             param_names: List of parameter names to retrieve
             index: Index of specific parameter
+            organization_id: Request information from a specific organization.
+                Required for data types 3, 6, 10 and 11.
 
         Returns:
             Result: API response with data request ID
@@ -363,6 +328,7 @@ class DeviceMeasurements(API):
             "endDate": end_date_ms,
             "paramNames": param_names,
             "index": index,
+            "organizationId": organization_id,
         }
         params = {k: v for k, v in params.items() if v is not None}
         return self.adapter.post(

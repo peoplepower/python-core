@@ -961,74 +961,6 @@ class Analytic(API):
         )
         return result
 
-    def set_device_parameters(
-        self,
-        device_id: str,
-        parameters: List[Dict],
-    ) -> Result:
-        """
-        Set Device Parameters.
-
-        Update device parameters.
-
-        Args:
-            device_id: Device ID (required)
-            parameters: List of parameter objects, each containing:
-                - name: Parameter name
-                - value: Parameter value
-                - unit: Parameter unit (optional)
-                - index: Parameter index (optional)
-
-        Returns:
-            Result: API response confirming parameters set
-
-        Reference:
-            https://app.peoplepowerco.com/cloud/apidocs/bots.html#tag/Bot-Device-APIs/operation/Set%20Device%20Parameters
-        """
-        data = {
-            "parameters": parameters,
-        }
-        result: Result = self.adapter.post(
-            f"/espapi/analytic/devices/{device_id}/parameters",
-            ep_json=data,
-        )
-        return result
-
-    def inject_device_parameters(
-        self,
-        device_id: str,
-        timestamp: int,
-        params: List[Dict],
-    ) -> Result:
-        """
-        Inject Device Parameters.
-
-        Synthetic device parameters (not provided by real devices) can be injected to parameters history.
-
-        Args:
-            device_id: Device ID for which to inject parameters (required)
-            timestamp: Timestamp in milliseconds for the parameters
-            params: List of parameter objects, each containing:
-                - name: Parameter name (required)
-                - value: Parameter value (required)
-                - index: Parameter index (optional)
-
-        Returns:
-            Result: API response confirming parameters injected
-
-        Reference:
-            https://app.peoplepowerco.com/cloud/apidocs/bots.html#tag/Bot-Device-APIs/operation/Inject%20Device%20Parameters
-        """
-        data = {
-            "timestamp": timestamp,
-            "params": params,
-        }
-        result: Result = self.adapter.post(
-            f"/espapi/analytic/devices/{device_id}/parameters",
-            ep_json=data,
-        )
-        return result
-
     def send_device_commands(
         self,
         devices: List[Dict],
@@ -1190,7 +1122,7 @@ class Analytic(API):
         description: str,
         category: str,
         timestamp: Optional[str] = None,
-        visible_to_residents: Optional[bool] = None,
+        visible_to_resident: Optional[bool] = None,
     ) -> Result:
         """
         Upload GoIcon Document.
@@ -1204,7 +1136,8 @@ class Analytic(API):
             description: Document description
             category: Document category (e.g., "Service Plans")
             timestamp: Document timestamp, epoch milliseconds or ISO-8601 date-time
-            visible_to_residents: Whether the document is visible to residents in GoIcon
+            visible_to_resident: Whether the document is visible to the resident.
+                Hidden by default.
 
         Returns:
             Result: API response confirming upload
@@ -1216,7 +1149,7 @@ class Analytic(API):
             "description": description,
             "category": category,
             "timestamp": timestamp,
-            "visibleToResidents": visible_to_residents,
+            "visibleToResident": visible_to_resident,
         }
         params = {k: v for k, v in params.items() if v is not None}
         result: Result = self.adapter.post(

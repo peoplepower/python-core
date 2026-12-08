@@ -1,5 +1,9 @@
 # Log
 
+## 2026-12-08
+
+* **Update**: Server API spec v65 → v67. No API classes added or removed. Added event subscriptions on `UserCommunication`; staff, `add_brand` and `upload_notification_template` on admin `Organizations`; `Devices.lock_preregistered_devices`. Removed `UserCommunication.support`, `DeviceMeasurements.send_device_commands`, and bot `Analytic.set_device_parameters` / `inject_device_parameters`. Updated the api-surface concept.
+
 ## 2026-10-06
 ### Graph gardening
 

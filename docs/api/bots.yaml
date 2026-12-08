@@ -1,7 +1,7 @@
 openapi: 3.1.1
 info:
   title: 'IoT Software Suite: Bot API'
-  version: '65'
+  version: '67'
   description: |-
     The Bot Server is a real-time data analytics framework that allows software developers to create new bots,
     features, and services on top of any Internet-connected product.
@@ -4038,64 +4038,6 @@ paths:
                     value: '30'
                     time: 1446537883000
 
-    post:
-      summary: Inject Device Parameters
-      operationId: Inject Device Parameters
-      description: Synthetic device parameters (not provided by real devices) can be injected to parameters history.
-      tags:
-        - Bot Device APIs
-      security:
-        - botApiKey: []
-      parameters:
-        - name: deviceId
-          in: path
-          description: Device ID for which to inject parameters
-          required: true
-          schema:
-            type: string
-      requestBody:
-        content:
-          application/json:
-            example:
-              timestamp: 1446537883000
-              params:
-                - name: syn.move
-                  index: '0'
-                  value: '1'
-                - name: syn.sleep
-                  value: '0'
-            schema:
-              type: object
-              properties:
-                timestamp:
-                  type: integer
-                params:
-                  type: array
-                  items:
-                    type: object
-                    properties:
-                      name:
-                        type: string
-                      index:
-                        type: string
-                      value:
-                        type: string
-                    required:
-                      - name
-                      - value
-      responses:
-        '200':
-          description: OK
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  resultCode:
-                    type: integer
-              example:
-                resultCode: 0
-
 
   /analytic/parameters:
     put:
@@ -4253,16 +4195,14 @@ paths:
           description: Document category (e.g., "Service Plans").
         - name: timestamp
           in: query
-          required: false
           schema:
             type: string
           description: Document timestamp. Accepts either epoch milliseconds or ISO-8601 date-time.
-        - name: visibleToResidents
+        - name: visibleToResident
           in: query
-          required: false
           schema:
             type: boolean
-          description: Whether the document is visible to residents in GoIcon.
+          description: Whether the document is visible to the resident, hidden by default.
       requestBody:
         required: true
         content:
@@ -4385,6 +4325,9 @@ paths:
                   type: string
                 botNotificationId:
                   type: integer
+                escalationId:
+                  type: integer
+                  description: Related escalation ID
                 users:
                   type: array
                   items:
@@ -4608,6 +4551,9 @@ paths:
                     type: integer
                 type:
                   type: integer
+                escalationId:
+                  type: integer
+                  description: Related escalation ID
                 brand:
                   type: string
                 language:
@@ -5028,7 +4974,6 @@ paths:
 
   /analytic/voiceCallAnswer:
     post:
-      responses:
       summary: Set Inbound Voice Call Model
       operationId: Set Inbound Voice Call Model
       description: |-
@@ -5137,6 +5082,7 @@ paths:
                           - timeoutAlerts
                           - mishitAlerts
                           - actions
+      responses:
         '200':
           description: OK
           content:

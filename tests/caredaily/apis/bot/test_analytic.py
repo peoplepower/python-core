@@ -329,15 +329,6 @@ class TestAnalytic(unittest.TestCase):
         self.mock_adapter.get.assert_called_once()
         self.assertEqual(result, {'parameters': []})
 
-    def test_set_device_parameters_success(self):
-        self.mock_adapter.post.return_value = {'resultCode': 0}
-        parameters = [{'name': 'temperature', 'value': 72}]
-        result = self.analytic.set_device_parameters(device_id='abc123', parameters=parameters)
-        self.mock_adapter.post.assert_called_once()
-        args, kwargs = self.mock_adapter.post.call_args
-        self.assertEqual(kwargs['ep_json']['parameters'], parameters)
-        self.assertEqual(result, {'resultCode': 0})
-
     def test_update_parameters_success(self):
         self.mock_adapter.put.return_value = {'resultCode': 0}
         parameters = [{'deviceId': 'abc123', 'name': 'temperature', 'value': 72}]
@@ -489,28 +480,6 @@ class TestAnalytic(unittest.TestCase):
         self.assertIsNone(kwargs.get('ep_params'))
         self.assertEqual(result, {'measures': []})
 
-    def test_inject_device_parameters(self):
-        """Test Case ID: TC-Analytic-003
-        Title: Inject Device Parameters
-        Priority: P1
-        """
-        self.mock_adapter.post.return_value = {'resultCode': 0}
-        params = [
-            {'name': 'syn.move', 'index': '0', 'value': '1'},
-            {'name': 'syn.sleep', 'value': '0'}
-        ]
-        result = self.analytic.inject_device_parameters(
-            device_id='dev1',
-            timestamp=1446537883000,
-            params=params
-        )
-        self.mock_adapter.post.assert_called_once()
-        args, kwargs = self.mock_adapter.post.call_args
-        self.assertEqual(args[0], '/espapi/analytic/devices/dev1/parameters')
-        self.assertEqual(kwargs['ep_json']['timestamp'], 1446537883000)
-        self.assertEqual(kwargs['ep_json']['params'], params)
-        self.assertEqual(result, {'resultCode': 0})
-
     def test_send_device_commands(self):
         """Test Case ID: TC-Analytic-004
         Title: Send Commands to Multiple Devices
@@ -543,7 +512,7 @@ class TestAnalytic(unittest.TestCase):
             description='Service plan document',
             category='Service Plans',
             timestamp='2026-01-01T00:00:00Z',
-            visible_to_residents=True,
+            visible_to_resident=True,
         )
         self.mock_adapter.post.assert_called_once()
         args, kwargs = self.mock_adapter.post.call_args
@@ -551,7 +520,8 @@ class TestAnalytic(unittest.TestCase):
         self.assertEqual(kwargs['ep_params']['description'], 'Service plan document')
         self.assertEqual(kwargs['ep_params']['category'], 'Service Plans')
         self.assertEqual(kwargs['ep_params']['timestamp'], '2026-01-01T00:00:00Z')
-        self.assertEqual(kwargs['ep_params']['visibleToResidents'], True)
+        self.assertEqual(kwargs['ep_params']['visibleToResident'], True)
+        self.assertNotIn('visibleToResidents', kwargs['ep_params'])
         self.assertEqual(kwargs['ep_data'], b'%PDF-1.4')
         self.assertEqual(kwargs['ep_headers'], {'Content-Type': 'application/octet-stream'})
         self.assertEqual(result, {'resultCode': 0})

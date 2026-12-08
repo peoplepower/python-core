@@ -209,6 +209,171 @@ class Organizations(API):
         )
         return result
 
+    def add_brand(
+        self,
+        name: str,
+    ) -> Result:
+        """
+        Add Brand.
+
+        Create a new brand. Available only to administrators with the
+        `system configuration` privilege. The new brand name can take up to
+        15 minutes to become available.
+
+        Args:
+            name: Brand name, lower case `a-z` letters only (required)
+
+        Returns:
+            Result: API response confirming the brand was created
+
+        Reference:
+            https://app.peoplepowerco.com/cloud/apidocs/admin.html#tag/Organizations/operation/Add%20Brands
+        """
+        headers = self.adapter._get_headers(key_type=APIKeyType.USER, api_key=self.adapter._headers.get('ADMIN_KEY'))
+        result: Result = self.adapter.post(
+            "/espapi/admin/json/brands",
+            ep_params={"name": name},
+            ep_headers=headers,
+        )
+        return result
+
+    def get_staff(
+        self,
+        organization_id: int,
+        parents: bool = None,
+    ) -> Result:
+        """
+        Get Staff.
+
+        Get the staff users of an organization.
+
+        Args:
+            organization_id: Organization ID to get staff from (required)
+            parents: Also get staff from parent organizations
+
+        Returns:
+            Result: API response with a `users` list
+
+        Reference:
+            https://app.peoplepowerco.com/cloud/apidocs/admin.html#tag/Administrators/operation/Get%20Staff
+        """
+        params = {"parents": parents}
+        params = {k: v for k, v in params.items() if v is not None}
+        headers = self.adapter._get_headers(key_type=APIKeyType.USER, api_key=self.adapter._headers.get('ADMIN_KEY'))
+        result: Result = self.adapter.get(
+            f"/espapi/admin/json/organizations/{organization_id}/staff",
+            ep_params=params if params else None,
+            ep_headers=headers,
+        )
+        return result
+
+    def add_staff(
+        self,
+        organization_id: int,
+        user_id: int,
+        role_name: str = None,
+        brand: str = None,
+    ) -> Result:
+        """
+        Add Staff.
+
+        Add a user to the staff of an organization.
+
+        Args:
+            organization_id: Organization ID (required)
+            user_id: Staff user ID to add to this organization (required)
+            role_name: Staff role name
+            brand: Notification brand
+
+        Returns:
+            Result: API response confirming the user was added
+
+        Reference:
+            https://app.peoplepowerco.com/cloud/apidocs/admin.html#tag/Administrators/operation/Add%20Staff
+        """
+        params = {
+            "userId": user_id,
+            "roleName": role_name,
+            "brand": brand,
+        }
+        params = {k: v for k, v in params.items() if v is not None}
+        headers = self.adapter._get_headers(key_type=APIKeyType.USER, api_key=self.adapter._headers.get('ADMIN_KEY'))
+        result: Result = self.adapter.put(
+            f"/espapi/admin/json/organizations/{organization_id}/staff",
+            ep_params=params,
+            ep_headers=headers,
+        )
+        return result
+
+    def remove_staff(
+        self,
+        organization_id: int,
+        user_id: int,
+    ) -> Result:
+        """
+        Remove Staff.
+
+        Remove a user from the staff of an organization.
+
+        Args:
+            organization_id: Organization ID (required)
+            user_id: Staff user ID to remove from this organization (required)
+
+        Returns:
+            Result: API response confirming the user was removed
+
+        Reference:
+            https://app.peoplepowerco.com/cloud/apidocs/admin.html#tag/Administrators/operation/Remove%20Staff
+        """
+        headers = self.adapter._get_headers(key_type=APIKeyType.USER, api_key=self.adapter._headers.get('ADMIN_KEY'))
+        result: Result = self.adapter.delete(
+            f"/espapi/admin/json/organizations/{organization_id}/staff",
+            ep_params={"userId": user_id},
+            ep_headers=headers,
+        )
+        return result
+
+    def upload_notification_template(
+        self,
+        name: str,
+        brand: str,
+        lang: str,
+        template: str,
+    ) -> Result:
+        """
+        Upload Notification Template.
+
+        Upload a new notification template, or replace an existing one. Available
+        only to administrators with system configuration access. The LZ4-compressed
+        template text must not exceed 60,000 bytes.
+
+        Args:
+            name: Template name with a relative path, like `bots/report.vm` (required)
+            brand: Template brand (required)
+            lang: Template language (required)
+            template: Template text (required)
+
+        Returns:
+            Result: API response confirming the upload
+
+        Reference:
+            https://app.peoplepowerco.com/cloud/apidocs/admin.html#tag/Notifications/operation/Upload%20Notification%20Template
+        """
+        params = {
+            "name": name,
+            "brand": brand,
+            "lang": lang,
+        }
+        headers = self.adapter._get_headers(key_type=APIKeyType.USER, api_key=self.adapter._headers.get('ADMIN_KEY'))
+        headers["Content-Type"] = "text/plain"
+        result: Result = self.adapter.post(
+            "/espapi/admin/json/notificationTemplates",
+            ep_params=params,
+            ep_data=template.encode("utf-8"),
+            ep_headers=headers,
+        )
+        return result
+
     def get_organization_objects(
         self,
         organization_id: int,
