@@ -94,6 +94,88 @@ class TestOrganizations(unittest.TestCase):
         self.mock_adapter.get.assert_called_once()
         self.assertEqual(result, {'brands': [{'name': 'default'}]})
 
+    def _admin_headers(self):
+        self.mock_adapter._headers = {'ADMIN_KEY': 'admin_key'}
+        self.mock_adapter._get_headers = MagicMock(return_value={'API_KEY': 'admin_key'})
+
+    def test_add_brand(self):
+        self._admin_headers()
+        self.mock_adapter.post.return_value = {'resultCode': 0}
+        result = self.org.add_brand(name='newbrand')
+        self.mock_adapter.post.assert_called_once()
+        args, kwargs = self.mock_adapter.post.call_args
+        self.assertEqual(args[0], '/espapi/admin/json/brands')
+        self.assertEqual(kwargs['ep_params'], {'name': 'newbrand'})
+        self.assertEqual(kwargs['ep_headers'], {'API_KEY': 'admin_key'})
+        self.assertEqual(result, {'resultCode': 0})
+
+    def test_get_staff(self):
+        self._admin_headers()
+        self.mock_adapter.get.return_value = {'users': []}
+        result = self.org.get_staff(organization_id=45, parents=True)
+        self.mock_adapter.get.assert_called_once()
+        args, kwargs = self.mock_adapter.get.call_args
+        self.assertEqual(args[0], '/espapi/admin/json/organizations/45/staff')
+        self.assertEqual(kwargs['ep_params'], {'parents': True})
+        self.assertEqual(kwargs['ep_headers'], {'API_KEY': 'admin_key'})
+        self.assertEqual(result, {'users': []})
+
+    def test_get_staff_no_params(self):
+        self._admin_headers()
+        self.mock_adapter.get.return_value = {'users': []}
+        self.org.get_staff(organization_id=45)
+        args, kwargs = self.mock_adapter.get.call_args
+        self.assertIsNone(kwargs['ep_params'])
+
+    def test_add_staff(self):
+        self._admin_headers()
+        self.mock_adapter.put.return_value = {'resultCode': 0}
+        result = self.org.add_staff(
+            organization_id=45, user_id=123, role_name='nurse', brand='caredaily'
+        )
+        self.mock_adapter.put.assert_called_once()
+        args, kwargs = self.mock_adapter.put.call_args
+        self.assertEqual(args[0], '/espapi/admin/json/organizations/45/staff')
+        self.assertEqual(
+            kwargs['ep_params'],
+            {'userId': 123, 'roleName': 'nurse', 'brand': 'caredaily'},
+        )
+        self.assertEqual(result, {'resultCode': 0})
+
+    def test_add_staff_minimal(self):
+        self._admin_headers()
+        self.mock_adapter.put.return_value = {'resultCode': 0}
+        self.org.add_staff(organization_id=45, user_id=123)
+        args, kwargs = self.mock_adapter.put.call_args
+        self.assertEqual(kwargs['ep_params'], {'userId': 123})
+
+    def test_remove_staff(self):
+        self._admin_headers()
+        self.mock_adapter.delete.return_value = {'resultCode': 0}
+        result = self.org.remove_staff(organization_id=45, user_id=123)
+        self.mock_adapter.delete.assert_called_once()
+        args, kwargs = self.mock_adapter.delete.call_args
+        self.assertEqual(args[0], '/espapi/admin/json/organizations/45/staff')
+        self.assertEqual(kwargs['ep_params'], {'userId': 123})
+        self.assertEqual(result, {'resultCode': 0})
+
+    def test_upload_notification_template(self):
+        self._admin_headers()
+        self.mock_adapter.post.return_value = {'resultCode': 0}
+        result = self.org.upload_notification_template(
+            name='bots/report.vm', brand='caredaily', lang='en', template='Hello $name'
+        )
+        self.mock_adapter.post.assert_called_once()
+        args, kwargs = self.mock_adapter.post.call_args
+        self.assertEqual(args[0], '/espapi/admin/json/notificationTemplates')
+        self.assertEqual(
+            kwargs['ep_params'],
+            {'name': 'bots/report.vm', 'brand': 'caredaily', 'lang': 'en'},
+        )
+        self.assertEqual(kwargs['ep_data'], b'Hello $name')
+        self.assertEqual(kwargs['ep_headers']['Content-Type'], 'text/plain')
+        self.assertEqual(result, {'resultCode': 0})
+
     def test_get_organization_objects_success(self):
         self.mock_adapter.get.return_value = {'organizationObjects': []}
         self.mock_adapter._headers = {'USER_KEY': 'user_key'}

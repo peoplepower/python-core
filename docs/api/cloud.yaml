@@ -1,7 +1,7 @@
 openapi: 3.1.1
 info:
   title: 'Care Daily AI and IoT Platform: Application API'
-  version: '65'
+  version: '67'
   description: |-
     The Care Daily AI and IoT Platform is the most comprehensive carrier-grade software suite ever developed for the creation and deployment of family-centric smart home and building services.
     The Care Daily AI Platform supports an AI Marketplace for 24/7 assistive services built with IoT devices, including coordination and communications between families and professionals.
@@ -332,11 +332,14 @@ paths:
                       properties:
                         name:
                           type: string
-                          description: Cloud instance name ('Production', 'sbox', etc.)
+                          description: Cloud instance name ('US', 'CA', 'EU', 'sbox')
                         type:
                           type: integer
                           enum: [0,1]
                           description: Cloud type, 0 = production, 1 = test
+                        description:
+                          type: string
+                          description: Cloud instance description
                         version:
                           type: string
                           description: The current cloud software version
@@ -395,9 +398,10 @@ paths:
               example:
                 resultCode: 0
                 clouds:
-                  - name: Production
+                  - name: US
                     type: 0
-                    version: '51'
+                    description: US Production
+                    version: '66'
                     currentTime: '2015-09-16T18:59:15-04:00'
                     currentTimeMs: 1442444355000
                     defaultTimezone:
@@ -846,9 +850,9 @@ paths:
         - name: prefDeliveryType
           in: query
           description: Preferred passcode delivery type:<br>2 = email<br>3 = SMS
-          enum: [2,3]
           schema:
             type: integer
+            enum: [2,3]
         - name: brand
           in: query
           description: A parameter identifying a customer's specific notification template
@@ -4648,6 +4652,7 @@ paths:
       tags:
         - Location Events
       security:
+        - userApiKey: []
         - botApiKey: []
       parameters:
         - name: locationId
@@ -4684,6 +4689,9 @@ paths:
                     userId:
                       type: integer
                       description: Related event user ID
+                    eventLocationId:
+                      type: integer
+                      description: Event location ID if different from the location ID
                     deviceId:
                       type: string
                       description: Triggering event device ID
@@ -4733,8 +4741,8 @@ paths:
       tags:
         - Location Events
       security:
-        - botApiKey: []
         - userApiKey: []
+        - botApiKey: []
       parameters:
         - name: locationId
           in: query
@@ -4797,21 +4805,21 @@ paths:
       summary: Get Escalations
       operationId: Get Escalations
       description: |-
-        Select escalations by search parameters
+        Select escalations by search parameters. Available for bots, admins, and staff users.
       tags:
         - Location Events
       security:
-        - botApiKey: []
         - userApiKey: []
+        - botApiKey: []
       parameters:
         - name: locationId
           in: query
-          description: Location ID. Required for end-users or if the `organizationId` parameter not provided.
+          description: Location ID. Required for users if the `organizationId` parameter not provided.
           schema:
             type: integer
         - name: organizationId
           in: query
-          description: Organization ID. For admins only. Required if the `locationId` parameter not provided.
+          description: Organization ID. For admins and staff users only. Required if the `locationId` parameter not provided.
           schema:
             type: integer
         - name: escalationId
@@ -4861,8 +4869,13 @@ paths:
                       properties:
                         escalationId:
                           type: integer
-                        locationId:
-                          type: integer
+                        location:
+                          type: object
+                          properties:
+                            locationId:
+                              type: integer
+                            locationName:
+                              type: string
                         escalationType:
                           type: integer
                         status:
@@ -4889,9 +4902,24 @@ paths:
                           description: Triggering event date and time
                         eventDateMs:
                           type: integer
-                        userId:
-                          type: integer
+                        user:
+                          type: object
                           description: Related event user ID
+                          properties:
+                            userId:
+                              type: integer
+                            firstName:
+                              type: string
+                            lastName:
+                              type: string
+                        eventLocation:
+                          type: object
+                          description: Event location if different from the location
+                          properties:
+                            locationId:
+                              type: integer
+                            locationName:
+                              type: string
                         deviceId:
                           type: string
                           description: Triggering event device ID
@@ -4956,22 +4984,46 @@ paths:
                         createBotService:
                           type: string
                           description: Bot service name, creating the excalation
+                        createUser:
+                          type: object
+                          description: Related created the escalation
+                          properties:
+                            userId:
+                              type: integer
+                            firstName:
+                              type: string
+                            lastName:
+                              type: string
                         confirmationDate:
                           type: string
                           description: When an event has been confirmed. Will be set to the current time by default for the confirmation status.
                         confirmationDateMs:
                           type: integer
-                        confirmUserId:
-                          type: integer
+                        confirmUser:
+                          type: object
                           description: User confirmed the event
+                          properties:
+                            userId:
+                              type: integer
+                            firstName:
+                              type: string
+                            lastName:
+                              type: string
                         resolutionDate:
                           type: string
-                          description: When an exaclation resolved. Will be set to the current time by default for closing statuses.
+                          description: When an esaclation resolved. Will be set to the current time by default for closing statuses.
                         resolutionDateMs:
                           type: integer
-                        resolveUserId:
-                          type: integer
-                          description: User resolved the event
+                        resolveUser:
+                          type: object
+                          description: Related resolved the escalation
+                          properties:
+                            userId:
+                              type: integer
+                            firstName:
+                              type: string
+                            lastName:
+                              type: string
                         resolveSourceType:
                           type: integer
                           description: Data source type causing the exaclation resolution
@@ -4997,6 +5049,211 @@ paths:
                     resolutionDateMs: 1757513700000
                     resolveUserId: 123
                     resolveSourceType: 1
+
+  /cloud/json/eventSubscriptions:
+    post:
+      summary: Subscribe to Events
+      operationId: Subscribe to Events
+      description: |-
+        Subscribe the signed in user to location events.
+        Each subscription is defined either for a single location or for an organization.
+        Organization subscriptions are available for organization admins and staff users, and can be optionally narrowed by location tags.
+
+        A new subscription is ignored, if an existing subscription of the user already includes it,
+        i.e. it has the same data type, location and organization IDs, and wider or equal priority range, escalation types and location tags.
+
+        If a `notificationToken` and an `appName` are provided, the events are delivered as push notifications to the corresponding mobile app.
+
+        **Data Types**
+
+        | Type | Description |
+        | :--: | ----------- |
+        | 11 | Escalation |
+
+        See the [Create Escalation](#tag/Location-Events/operation/Create%20Escalation) API for escalation types and priorities.
+      tags:
+        - Location Events
+      security:
+        - userApiKey: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                subscriptions:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      dataType:
+                        type: integer
+                        description: Subscription data type. Only escalations (11) are supported.
+                      locationId:
+                        type: integer
+                        description: Location ID to subscribe. Required if the `organizationId` field not provided.
+                      organizationId:
+                        type: integer
+                        description: |-
+                          Organization ID. Required if the `locationId` field not provided.
+                          The user must be an organization admin or staff user.
+                          Ignored if the `locationId` field is provided.
+                      locationTags:
+                        type: array
+                        maxItems: 10
+                        items:
+                          type: string
+                        description: |-
+                          Organization location tags to filter events.
+                          Used with the `organizationId` field only. Up to 10 tags.
+                      priority:
+                        type: integer
+                        description: Minimum event priority. All priorities if not provided.
+                      priorityTo:
+                        type: integer
+                        description: Maximum event priority. No upper limit if not provided.
+                      escalationTypes:
+                        type: array
+                        items:
+                          type: integer
+                        description: Escalation types to filter events. All types if not provided.
+                    required:
+                      - dataType
+                notificationToken:
+                  type: string
+                  description: Push notification token of the mobile device
+                appName:
+                  type: string
+                  description: Mobile app name. Required if the `notificationToken` field is provided.
+              required:
+                - subscriptions
+            example:
+              subscriptions:
+                - dataType: 11
+                  locationId: 123
+                  priority: 2
+                - dataType: 11
+                  organizationId: 45
+                  locationTags:
+                    - first-floor
+                  escalationTypes:
+                    - 1
+                    - 3
+              notificationToken: abcdef0123456789
+              appName: caredaily
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  resultCode:
+                    type: integer
+              example:
+                resultCode: 0
+
+    get:
+      summary: Get Event Subscriptions
+      operationId: Get Event Subscriptions
+      description: |-
+        Get all event subscriptions of the signed in user.
+        See the [Create Event Subscriptions](#tag/Location-Events/operation/Create%20Event%20Subscriptions) API for subscription fields description.
+      tags:
+        - Location Events
+      security:
+        - userApiKey: []
+      responses:
+        '200':
+          description: Event subscriptions
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  resultCode:
+                    type: integer
+                  subscriptions:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        subscriptionId:
+                          type: integer
+                          description: Subscription ID
+                        dataType:
+                          type: integer
+                          description: Subscription data type
+                        locationId:
+                          type: integer
+                          description: Location ID, if the subscription is for a single location
+                        organizationId:
+                          type: integer
+                          description: Organization ID, if the subscription is for an organization
+                        locationTags:
+                          type: array
+                          items:
+                            type: string
+                          description: Organization location tags to filter events
+                        priority:
+                          type: integer
+                          description: Minimum event priority
+                        priorityTo:
+                          type: integer
+                          description: Maximum event priority
+                        escalationTypes:
+                          type: array
+                          items:
+                            type: integer
+                          description: Escalation types to filter events
+                      required:
+                        - subscriptionId
+                        - dataType
+              example:
+                resultCode: 0
+                subscriptions:
+                  - subscriptionId: 1
+                    dataType: 11
+                    locationId: 123
+                    priority: 2
+                  - subscriptionId: 2
+                    dataType: 11
+                    organizationId: 45
+                    locationTags:
+                      - memory-care
+                    escalationTypes:
+                      - 1
+                      - 3
+
+    delete:
+      summary: Delete Event Subscriptions
+      operationId: Delete Event Subscriptions
+      description: |-
+        Delete event subscriptions of the signed in user.
+        If no subscription IDs are provided, all user event subscriptions are deleted.
+      tags:
+        - Location Events
+      security:
+        - userApiKey: []
+      parameters:
+        - name: subscriptionId
+          in: query
+          description: Subscription ID to delete. Multiple values supported. All user subscriptions are deleted if not provided.
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  resultCode:
+                    type: integer
+              example:
+                resultCode: 0
 
 
   /cloud/json/location/{locationId}/event/{eventName}:
@@ -6517,17 +6774,17 @@ paths:
                 resultCode: 0
 
 
-  /cloud/json/preregistered/{deviceId}:
+  /cloud/json/preregistered:
     get:
-      summary: Get pre-registered device by ID
-      operationId: Get pre-registered device
-      description: This API returns device type and model, if this information is pre-registered in the cloud database.
+      summary: Get pre-registered devices
+      operationId: Get pre-registered devices
+      description: This API returns device type, linked proxy, and model for pre-registered devices in the cloud database.
       tags:
         - Devices
       parameters:
         - name: deviceId
-          in: path
-          description: Device ID
+          in: query
+          description: Device ID, multiple values supported
           required: true
           schema:
             type: string
@@ -6541,31 +6798,70 @@ paths:
                 properties:
                   resultCode:
                     type: integer
-                  device:
-                    type: object
-                    properties:
-                      id:
-                        type: string
-                        description: Device ID
-                      type:
-                        type: string
-                        description: Device type
-                      typeCategory:
-                        type: string
-                        description: Device type category
-                      modelId:
-                        type: integer
-                        description: Device model ID
-                    required:
-                      - id
-                      - type
+                  devices:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                          description: Device ID
+                        type:
+                          type: string
+                          description: Device type
+                        proxyId:
+                          type: string
+                          description: Proxy device ID
+                        modelId:
+                          type: integer
+                          description: Device model ID
+                      required:
+                        - id
+                        - type
               example:
                 resultCode: 0
                 device:
                   id: ABC123
                   type: 37
-                  typeCategory: 18000
                   modelId: gateway
+
+    put:
+      summary: Lock pre-registered devices to proxy
+      operationId: Lock pre-registered devices
+      description: This API allows to temporary lock pre-registered devices to the requested gateway.
+      tags:
+        - Devices
+      parameters:
+        - name: deviceId
+          in: query
+          description: Device ID, multiple values supported
+          required: true
+          schema:
+            type: string
+        - name: proxyId
+          in: query
+          description: Gateway device ID
+          required: true
+          schema:
+            type: string
+        - name: lockTime
+          in: query
+          description: Lock time in seconds
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  resultCode:
+                    type: integer
+              example:
+                resultCode: 0
 
 
   /cloud/json/locations/{locationId}/devices/{deviceId}/simCard:
@@ -7072,12 +7368,18 @@ paths:
         | 3 | Decline |
         | 4 | Started |
         
-        This API allows to retrieve a list of available firmware updates for user devices.
+        This API allows to retrieve a list of available firmware updates for location devices.
       tags:
         - Devices
       security:
         - userApiKey: []
       parameters:
+        - name: locationId
+          in: query
+          description: Device location ID
+          schema:
+            type: integer
+          required: true
         - name: deviceId
           in: query
           description: Optional filter by device ID
@@ -7093,11 +7395,6 @@ paths:
           description: Current device firmware version
           schema:
             type: string
-        - name: userId
-          in: query
-          description: Device owner ID for access by an administrator
-          schema:
-            type: integer
       responses:
         '200':
           description: Firmware update jobs
@@ -7197,6 +7494,12 @@ paths:
       security:
         - userApiKey: []
       parameters:
+        - name: locationId
+          in: query
+          description: Device location ID
+          schema:
+            type: integer
+          required: true
         - name: deviceId
           in: query
           description: Device ID
@@ -7220,11 +7523,6 @@ paths:
           description: Firmware update start date
           schema:
             type: string
-        - name: userId
-          in: query
-          description: Device owner ID for access by an administrator
-          schema:
-            type: integer
       responses:
         '200':
           description: OK
@@ -7908,112 +8206,6 @@ paths:
                         lastUpdateTime: '2014-06-20T12:47:11-07:00'
                         lastUpdateTimeMs: 1403293631000
 
-    put:
-      summary: Send Commands
-      operationId: Send Commands
-      description: |-
-        This API allows to send commands to multiple devices simultaneously.
-
-        This operation is not atomic. It will try to execute all commands in the same order, as they are provided.
-        If some command fails, it will execute the next one. The result code is returned for each command.
-      tags:
-        - Device Measurements
-      security:
-        - userApiKey: []
-      parameters:
-        - name: locationId
-          in: query
-          description: Devices location ID
-          required: true
-          schema:
-            type: integer
-      requestBody:
-        content:
-          application/json:
-            example:
-              devices:
-                - deviceId: ABC123
-                  commandType: 0
-                  commandTimeout: 15000
-                  params:
-                    - name: outletStatus
-                      index: '0'
-                      value: '1'
-                    - name: ppc.lowPowerMode
-                      value: '0'
-                  comment: Why this command has been sent
-            schema:
-              type: object
-              properties:
-                devices:
-                  type: array
-                  items:
-                    type: object
-                    properties:
-                      deviceId:
-                        type: string
-                        description: Device ID
-                      commandType:
-                        type: integer
-                        description: Optional command type, default is 0
-                      commandTimeout:
-                        type: integer
-                        description: Optional command timeout in milliseconds from the creation time
-                      comment:
-                        type: string
-                        description: Comment describes, why this command was made
-                      params:
-                        type: array
-                        items:
-                          type: object
-                          properties:
-                            name:
-                              type: string
-                              description: Configured parameter name
-                            index:
-                              type: string
-                              description: Device part index is needed, if the device interprets or expects an index value
-                            value:
-                              type: string
-                              description: New parameter value or value for a specific command or null to request it from the device by the get command
-                            unit:
-                              type: string
-                              description: Unit can be used, if the app needs to use non-system unit for this parameter
-                          required:
-                            - name
-                    required:
-                      - deviceId
-      responses:
-        '200':
-          description: Commands execution results
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  resultCode:
-                    type: integer
-                  commands:
-                    type: array
-                    items:
-                      type: object
-                      properties:
-                        id:
-                          type: integer
-                        deviceId:
-                          type: string
-                        resultCode:
-                          type: integer
-                        resultCodeMessage:
-                          type: string
-              example:
-                resultCode: 0
-                commands:
-                  - id: 123
-                    deviceId: ABC123
-                    resultCode: 0
-                    resultCodeMessage: Error message
-
 
   /cloud/json/devices/{deviceId}/parametersByDate/{startDate}:
     get:
@@ -8376,6 +8568,7 @@ paths:
         | 8 | Energy usage |
         | 9 | Device alerts history |
         | 10 | Location Time States |
+        | 11 | Staff Visits |
       tags:
         - Device Measurements
       security:
@@ -8384,6 +8577,11 @@ paths:
         - name: locationId
           in: query
           description: Request information from specific location
+          schema:
+            type: integer
+        - name: organizationId
+          in: query
+          description: Request information from specific organization, required for data types 3,6,10,11
           schema:
             type: integer
       requestBody:
@@ -8420,7 +8618,7 @@ paths:
                     properties:
                       type:
                         type: integer
-                        enum: [1,2,3,4,5,6,7,8,9,10]
+                        enum: [1,2,3,4,5,6,7,8,9,10,11]
                         description: Data type
                       key:
                         type: string
@@ -8442,9 +8640,6 @@ paths:
                       index:
                         type: string
                         description: Device part index optional for data type 1
-                      organizationId:
-                        type: integer
-                        description: Organization ID required for data types 3,6,10
                       searchBy:
                         type: string
                         description: Search string optional for data type 3. Use '*' for wildcard.
@@ -9091,6 +9286,14 @@ paths:
           required: true
           schema:
             type: string
+        - name: subscriptionType
+          in: query
+          description: |-
+            Where this token can be used bitmask:
+            <br><b>1</b> - general push notifications, default
+            <br><b>2</b> - event subscriptions
+          schema:
+            type: integer
         - name: badge
           in: query
           description: >-
@@ -9293,6 +9496,9 @@ paths:
                 language:
                   type: string
                   description: Message language
+                escalationId:
+                  type: integer
+                  description: Related escalation ID
                 pushMessage:
                   type: object
                   description: Push notification
@@ -9458,9 +9664,19 @@ paths:
       security:
         - userApiKey: []
       parameters:
+        - name: locationId
+          in: query
+          description: Get notifications related to this location
+          schema:
+            type: integer
         - name: userId
           in: query
           description: Get notifications for this user by an administrator
+          schema:
+            type: integer
+        - name: escalationId
+          in: query
+          description: Get notifications related to this escalation
           schema:
             type: integer
         - name: startDate
@@ -9474,11 +9690,6 @@ paths:
           description: End date to select notifications. Default is the current date.
           schema:
             type: string
-        - name: locationId
-          in: query
-          description: Get notifications related to this location
-          schema:
-            type: integer
         - name: sourceType
           in: query
           description: Filter by source type
@@ -9517,7 +9728,11 @@ paths:
                           type: integer
                         notificationType:
                           type: integer
+                        userId:
+                          type: integer
                         locationId:
+                          type: integer
+                        escalationId:
                           type: integer
                         brand:
                           type: string
@@ -9986,70 +10201,6 @@ paths:
                     type: integer
               example:
                 resultCode: 0
-
-
-  /cloud/json/support:
-    post:
-      summary: Request Support
-      operationId: Request Support
-      description: If a ticket has been created in a support cloud, then the API returns the ticket ID and the brand name.
-      tags:
-        - User Communications
-      parameters:
-        - name: brand
-          in: query
-          description: Brand of the support request templates
-          schema:
-            type: string
-      requestBody:
-        content:
-          application/json:
-            example:
-              firstName: John
-              lastName: Smith
-              email: john.smith@example.com
-              subject: Subject text
-              text: Comments or questions
-              subscribe: This user wants to subscribe to XYZ
-            schema:
-              type: object
-              properties:
-                firstName:
-                  type: string
-                  description: First name (what do your friends call you?)
-                lastName:
-                  type: string
-                  description: Last name
-                email:
-                  type: string
-                  description: Reply email address
-                subject:
-                  type: string
-                  description: Subject line, short description of the issue
-                text:
-                  type: string
-                  description: The actual comments from the user
-                subscribe:
-                  type: string
-                  description: Text describing whether or not the user wants to subscribe to newsletters, etc. It's a manual process on the backend.
-      responses:
-        '200':
-          description: OK
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  resultCode:
-                    type: integer
-                  brand:
-                    type: string
-                  ticketId:
-                    type: integer
-              example:
-                resultCode: 0
-                brand: care
-                ticketId: 12345
 
 
   /cloud/json/messageTopics:
@@ -19939,7 +20090,7 @@ tags:
       | iss | Issuer | Care Daily cloud | * |
       | exp | Expiration time | Seconds since Epoch | * |
       | uid | Care Daily user ID | Integer | * |
-      | aid | API key type | 0 = end user<br>11 = administrator<br>13 = OAuth 2.0 access token<br>14 = OAuth 2.0 refresh token<br>15 = service | |
+      | aid | API key type | 0 = end-user<br>2 = staff<br>11 = administrator<br>13 = OAuth 2.0 access token<br>14 = OAuth 2.0 refresh token<br>15 = service | |
       | ukv | Key version | Current user key version | |
       | lid | Location ID | OAuth 2.0 token's location | |
       | cid | Client ID | OAuth 2.0 client | |
@@ -19969,6 +20120,8 @@ tags:
       | 8 | Customer service |
       | 9 | Access to data export in specific organizations |
       | 10 | Integration service account |
+      | 11 | Organization billing |
+      | 12 | Brands configuration |
 
       ## User Account Information
 
@@ -20220,6 +20373,7 @@ tags:
   - name: Subscriptions
     description: |-
       The Care Daily AI Platform facilitates sales of software services, and physical products.
+      Service subsciptions indedes automatic bots assignment, professional monitoring, and other special services.
 
       ## Subscription Types
 
@@ -20227,11 +20381,10 @@ tags:
 
       | Value | Description |
       | :---: | ----------- |
-      | 1 | One-time purchase |
+      | 1 | One-time assignment or purchase |
       | 2 | Weekly |
       | 3 | Monthly |
       | 4 | Annual |
-      | 5 | Daily |
 
       ## Payment Types
 
@@ -20239,10 +20392,8 @@ tags:
 
       | Value | Description |
       | :---: | ----------- |
-      | 0 | Manual |
+      | 0 | Automatic or Free Manual |
       | 1 | Apple in-app-purchase |
-      | 4 | Chargify |
-      | 5 | Shopify |
 
   - name: Professional Monitoring
     description: |-

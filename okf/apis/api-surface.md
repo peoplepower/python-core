@@ -5,7 +5,7 @@ description: Every API class by subpackage (app / admin / bot), the factory that
 resource: peoplepower/python-core:src/caredaily/apis
 tags: [python-core, apis, reference]
 status: draft
-generated: { by: claude_code/claude-opus-5-5, at: 2026-10-05T00:00:00Z }
+generated: { by: claude_code/claude-opus-5-5, at: 2026-12-08T00:00:00Z }
 stale_after: 2027-03-11T00:00:00Z
 sources:
   - id: apis-init
@@ -33,6 +33,11 @@ endpoint docs: <https://app.peoplepowerco.com/cloud/apidocs/cloud.html>.
 `Weather` (app) and `Challenges` (admin) were removed in SDK 1.0.3 when the
 server dropped those endpoints in API spec v65. Escalations (spec v65,
 `/cloud/json/escalations`) live on `Locations` alongside narratives.
+
+Spec v67 (SDK 1.0.4) added no classes. Event subscriptions
+(`/cloud/json/eventSubscriptions`) live on `UserCommunication`. Admin staff
+(`/admin/json/organizations/{organizationId}/staff`), `add_brand` and
+`upload_notification_template` live on admin `Organizations`.
 
 [App APIs](bundle://developer-knowledge/apis/cloud-api.md) migrated from legacy `/espapi/cloud/json/` to `/cloud/json/` on
 2026-07-07 — the espapi route cannot validate EdDSA JWT API keys

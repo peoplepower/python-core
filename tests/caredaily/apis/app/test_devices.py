@@ -418,12 +418,69 @@ class TestDevices(unittest.TestCase):
 
     def test_get_preregistered_device(self):
         """Test Case ID: TC-Devices-004
-        Title: Get Pre-registered Device by ID
+        Title: Get Pre-registered Devices
         Priority: P1
         """
-        self.mock_adapter.get.return_value = {'device': {'id': 'dev1', 'type': 1}}
+        self.mock_adapter.get.return_value = {'devices': [{'id': 'dev1', 'type': 1}]}
         result = self.dev.get_preregistered_device(device_id='dev1')
         self.mock_adapter.get.assert_called_once()
         args, kwargs = self.mock_adapter.get.call_args
-        self.assertEqual(args[0], '/cloud/json/preregistered/dev1')
-        self.assertEqual(result, {'device': {'id': 'dev1', 'type': 1}})
+        self.assertEqual(args[0], '/cloud/json/preregistered')
+        self.assertEqual(kwargs['ep_params'], {'deviceId': 'dev1'})
+        self.assertEqual(result, {'devices': [{'id': 'dev1', 'type': 1}]})
+
+    def test_get_preregistered_device_multiple(self):
+        self.mock_adapter.get.return_value = {'devices': []}
+        self.dev.get_preregistered_device(device_id=['dev1', 'dev2'])
+        args, kwargs = self.mock_adapter.get.call_args
+        self.assertEqual(kwargs['ep_params'], {'deviceId': ['dev1', 'dev2']})
+
+    def test_lock_preregistered_devices(self):
+        self.mock_adapter.put.return_value = {'resultCode': 0}
+        result = self.dev.lock_preregistered_devices(
+            device_id=['dev1', 'dev2'], proxy_id='gw1', lock_time=300
+        )
+        self.mock_adapter.put.assert_called_once()
+        args, kwargs = self.mock_adapter.put.call_args
+        self.assertEqual(args[0], '/cloud/json/preregistered')
+        self.assertEqual(
+            kwargs['ep_params'],
+            {'deviceId': ['dev1', 'dev2'], 'proxyId': 'gw1', 'lockTime': 300},
+        )
+        self.assertEqual(result, {'resultCode': 0})
+
+    def test_get_firmware_jobs(self):
+        self.mock_adapter.get.return_value = {'jobs': []}
+        result = self.dev.get_firmware_jobs(location_id=123)
+        self.mock_adapter.get.assert_called_once()
+        args, kwargs = self.mock_adapter.get.call_args
+        self.assertEqual(args[0], '/cloud/json/fwupdate')
+        self.assertEqual(kwargs['ep_params'], {'locationId': 123})
+        self.assertEqual(result, {'jobs': []})
+
+    def test_get_firmware_jobs_with_filters(self):
+        self.mock_adapter.get.return_value = {'jobs': []}
+        self.dev.get_firmware_jobs(
+            location_id=123, device_id='dev1', index='0', firmware='1.2'
+        )
+        args, kwargs = self.mock_adapter.get.call_args
+        self.assertEqual(
+            kwargs['ep_params'],
+            {'locationId': 123, 'deviceId': 'dev1', 'index': '0', 'firmware': '1.2'},
+        )
+
+    def test_set_firmware_update_status_v2(self):
+        self.mock_adapter.put.return_value = {'resultCode': 0}
+        result = self.dev.set_firmware_update_status_v2(
+            device_id='dev1', status=2, location_id=123, start_date='2026-12-09'
+        )
+        self.mock_adapter.put.assert_called_once()
+        args, kwargs = self.mock_adapter.put.call_args
+        self.assertEqual(args[0], '/cloud/json/fwupdate')
+        self.assertEqual(
+            kwargs['ep_params'],
+            {'locationId': 123, 'deviceId': 'dev1', 'status': 2,
+             'startDate': '2026-12-09'},
+        )
+        self.assertNotIn('userId', kwargs['ep_params'])
+        self.assertEqual(result, {'resultCode': 0})

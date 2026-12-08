@@ -123,26 +123,13 @@ class TestLocations(unittest.TestCase):
             organization_id=123,
             location_ids=location_ids,
             notes='Test notes',
-            delete=False
         )
         self.mock_adapter.put.assert_called_once()
         args, kwargs = self.mock_adapter.put.call_args
         self.assertEqual(kwargs['ep_json']['locationIds'], location_ids)
         self.assertEqual(kwargs['ep_json']['notes'], 'Test notes')
-        self.assertEqual(kwargs['ep_json']['delete'], False)
+        self.assertNotIn('delete', kwargs['ep_json'])
         self.assertEqual(result, {'status': 'ok'})
-
-    def test_add_update_delete_organization_locations_delete(self):
-        location_ids = [1, 2]
-        self.mock_adapter.put.return_value = {'status': 'ok'}
-        self.locations.add_update_delete_organization_locations(
-            organization_id=123,
-            location_ids=location_ids,
-            delete=True
-        )
-        args, kwargs = self.mock_adapter.put.call_args
-        self.assertEqual(kwargs['ep_json']['delete'], True)
-        self.assertNotIn('notes', kwargs['ep_json'])
 
     def test_add_update_delete_organization_locations_start_date(self):
         self.mock_adapter.put.return_value = {'status': 'ok'}

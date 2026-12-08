@@ -118,6 +118,15 @@ class TestUserCommunication(unittest.TestCase):
         args, kwargs = self.mock_adapter.put.call_args
         self.assertEqual(kwargs['ep_params']['badge'], True)
         self.assertEqual(kwargs['ep_params']['brand'], 'test_brand')
+        self.assertNotIn('subscriptionType', kwargs['ep_params'])
+
+    def test_post_push_notification_token_subscription_type(self):
+        self.mock_adapter.put.return_value = {'registered': True}
+        self.uc.post_push_notification_token(
+            app_name='test_app', token='test_token', subscription_type=3
+        )
+        args, kwargs = self.mock_adapter.put.call_args
+        self.assertEqual(kwargs['ep_params']['subscriptionType'], 3)
 
     def test_delete_push_notification_token(self):
         self.mock_adapter.delete.return_value = {'deleted': True}
@@ -157,6 +166,67 @@ class TestUserCommunication(unittest.TestCase):
         args, kwargs = self.mock_adapter.get.call_args
         self.assertEqual(kwargs['ep_params']['startDate'], '2024-01-01')
         self.assertEqual(result, {'notifications': []})
+
+    def test_get_notifications_by_escalation(self):
+        self.mock_adapter.get.return_value = {'notifications': []}
+        self.uc.get_notifications(start_date='2024-01-01', escalation_id=77)
+        args, kwargs = self.mock_adapter.get.call_args
+        self.assertEqual(args[0], '/cloud/json/notifications')
+        self.assertEqual(kwargs['ep_params']['escalationId'], 77)
+
+    def test_subscribe_to_events(self):
+        subscriptions = [
+            {'dataType': 11, 'locationId': 123, 'priority': 2},
+            {'dataType': 11, 'organizationId': 45, 'locationTags': ['first-floor']},
+        ]
+        self.mock_adapter.post.return_value = {'resultCode': 0}
+        result = self.uc.subscribe_to_events(
+            subscriptions=subscriptions,
+            notification_token='abcdef',
+            app_name='caredaily',
+        )
+        self.mock_adapter.post.assert_called_once()
+        args, kwargs = self.mock_adapter.post.call_args
+        self.assertEqual(args[0], '/cloud/json/eventSubscriptions')
+        self.assertEqual(
+            kwargs['ep_json'],
+            {
+                'subscriptions': subscriptions,
+                'notificationToken': 'abcdef',
+                'appName': 'caredaily',
+            },
+        )
+        self.assertEqual(result, {'resultCode': 0})
+
+    def test_subscribe_to_events_minimal(self):
+        subscriptions = [{'dataType': 11, 'locationId': 123}]
+        self.mock_adapter.post.return_value = {'resultCode': 0}
+        self.uc.subscribe_to_events(subscriptions=subscriptions)
+        args, kwargs = self.mock_adapter.post.call_args
+        self.assertEqual(kwargs['ep_json'], {'subscriptions': subscriptions})
+
+    def test_get_event_subscriptions(self):
+        self.mock_adapter.get.return_value = {'subscriptions': []}
+        result = self.uc.get_event_subscriptions()
+        self.mock_adapter.get.assert_called_once()
+        args, kwargs = self.mock_adapter.get.call_args
+        self.assertEqual(args[0], '/cloud/json/eventSubscriptions')
+        self.assertEqual(result, {'subscriptions': []})
+
+    def test_delete_event_subscriptions(self):
+        self.mock_adapter.delete.return_value = {'resultCode': 0}
+        result = self.uc.delete_event_subscriptions(subscription_id=[1, 2])
+        self.mock_adapter.delete.assert_called_once()
+        args, kwargs = self.mock_adapter.delete.call_args
+        self.assertEqual(args[0], '/cloud/json/eventSubscriptions')
+        self.assertEqual(kwargs['ep_params'], {'subscriptionId': [1, 2]})
+        self.assertEqual(result, {'resultCode': 0})
+
+    def test_delete_all_event_subscriptions(self):
+        self.mock_adapter.delete.return_value = {'resultCode': 0}
+        self.uc.delete_event_subscriptions()
+        args, kwargs = self.mock_adapter.delete.call_args
+        self.assertIsNone(kwargs['ep_params'])
 
     def test_get_notifications_with_all_filters(self):
         self.mock_adapter.get.return_value = {'notifications': []}
@@ -262,31 +332,6 @@ class TestUserCommunication(unittest.TestCase):
         args, kwargs = self.mock_adapter.put.call_args
         self.assertEqual(args[0], '/cloud/json/feedback/123/1')
         self.assertEqual(result, {'voted': True})
-
-    def test_support(self):
-        support_data = {'firstName': 'Test', 'email': 'test@example.com'}
-        self.mock_adapter.post.return_value = {'ticketId': 1}
-        result = self.uc.support(support_data=support_data)
-        self.mock_adapter.post.assert_called_once()
-        args, kwargs = self.mock_adapter.post.call_args
-        self.assertEqual(kwargs['ep_json'], support_data)
-        self.assertEqual(result, {'ticketId': 1})
-
-    def test_support_with_brand(self):
-        support_data = {'firstName': 'Test', 'email': 'test@example.com'}
-        self.mock_adapter.post.return_value = {'ticketId': 1}
-        result = self.uc.support(support_data=support_data, brand='test_brand')
-        args, kwargs = self.mock_adapter.post.call_args
-        self.assertEqual(kwargs['ep_params']['brand'], 'test_brand')
-
-    def test_support_with_app_name_maps_to_brand(self):
-        # appName was renamed to brand in API v61; app_name is kept for compatibility
-        support_data = {'firstName': 'Test', 'email': 'test@example.com'}
-        self.mock_adapter.post.return_value = {'ticketId': 1}
-        result = self.uc.support(support_data=support_data, app_name='test_app')
-        args, kwargs = self.mock_adapter.post.call_args
-        self.assertEqual(kwargs['ep_params']['brand'], 'test_app')
-        self.assertNotIn('appName', kwargs['ep_params'])
 
     def test_get_survey_questions(self):
         self.mock_adapter.get.return_value = {'survey': {}}

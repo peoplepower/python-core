@@ -1,7 +1,7 @@
 openapi: 3.1.1
 info:
   title: 'IoT Software Suite: Admin API'
-  version: '65'
+  version: '67'
   description: |-
     Care Daily offers a full Command Center to engage your customers and manage IoT services, and access to social engagement layers.
 
@@ -51,6 +51,39 @@ paths:
                 brands:
                   - name: default
                   - name: care
+
+    post:
+      summary: Add Brand
+      operationId: Add Brands
+      description: |-
+        Create a new brand.
+        
+        Available only to administrators with `system confguration` privilege.
+        
+        It can take up to 15 minutes until the new brand name will be available.
+      tags:
+        - Organizations
+      security:
+        - adminApiKey: []
+      parameters:
+        - name: name
+          in: query
+          description: Brand name in lower case `a-z` letters only
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  resultCode:
+                    type: integer
+              example:
+                resultCode: 0
 
 
   /admin/json/organizations:
@@ -121,9 +154,9 @@ paths:
                         organizationEditor:
                           type: boolean
                           description: If the user can update this organization
-                        locked:
+                        organizationStaff:
                           type: boolean
-                          description:
+                          description: If the user is a staff member of this organization
                         features:
                           type: string
                           description: Available features for this organization:<br>m - messages
@@ -207,6 +240,7 @@ paths:
                         - organizationAdmin
                         - parentAdmin
                         - organizationEditor
+                        - organizationStaff
               example:
                 resultCode: 0
                 organizations:
@@ -219,6 +253,7 @@ paths:
                     organizationAdmin: true
                     parentAdmin: false
                     organizationEditor: false
+                    organizationStaff: false
                     features: g,p,m,c
                     deviceTypes: 123,124,125
                     termOfService: CDC.2023
@@ -244,6 +279,7 @@ paths:
                     organizationAdmin: true
                     parentAdmin: true
                     organizationEditor: false
+                    organizationStaff: false
                     features: g,p,m
                     deviceTypes: 123,124,125
                     addrStreet1: Test address
@@ -1056,6 +1092,14 @@ paths:
                               type: string
                             description:
                               type: string
+                        organizations:
+                          type: array
+                          description: Actual organizations where admin user belongs
+                          items:
+                            type: object
+                            properties:
+                              organizationId:
+                                type: integer
               example:
                 resultCode: 0
                 users:
@@ -1132,6 +1176,171 @@ paths:
         - name: userId
           in: path
           description: User ID to remove from this organization
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  resultCode:
+                    type: integer
+              example:
+                resultCode: 0
+
+
+  /admin/json/organizations/{organizationId}/staff:
+    get:
+      summary: Get Staff
+      operationId: Get Staff
+      description: Get organization staff users
+      tags:
+        - Administrators
+      security:
+        - adminApiKey: []
+      parameters:
+        - name: organizationId
+          in: path
+          description: Organization ID to get staff from
+          required: true
+          schema:
+            type: integer
+        - name: parents
+          in: query
+          description: Get staff from parent organizations as well
+          schema:
+            type: boolean
+      responses:
+        '200':
+          description: Staff users
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  resultCode:
+                    type: integer
+                  users:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: integer
+                        userName:
+                          type: string
+                        altUsername:
+                          type: string
+                        firstName:
+                          type: string
+                        lastName:
+                          type: string
+                        creationDate:
+                          type: string
+                        creationDateMs:
+                          tile: integer
+                        lastLoginDate:
+                          type: string
+                        lastLoginDateMs:
+                          tile: integer
+                        email:
+                          type: object
+                          properties:
+                            email:
+                              type: string
+                            verified:
+                              type: boolean
+                            status:
+                              type: integer
+                        organizations:
+                          type: array
+                          description: Actual organizations where staff user belongs
+                          items:
+                            type: object
+                            properties:
+                              organizationId:
+                                type: integer
+                              roleName:
+                                type: string
+              example:
+                resultCode: 0
+                users:
+                  - id: 123
+                    userName: john.smith@gmail.com
+                    altUsername: '1234567890'
+                    firstName: John
+                    lastName: Smith
+                    email:
+                      email: john.smith@gmail.com
+                      verified: true
+                      status: 0
+
+    put:
+      summary: Add Staff
+      operationId: Add Staff
+      description: Add a user to organization staff
+      tags:
+        - Administrators
+      security:
+        - adminApiKey: []
+      parameters:
+        - name: organizationId
+          in: path
+          description: Organization ID
+          required: true
+          schema:
+            type: integer
+        - name: userId
+          in: query
+          description: Staff user ID to add to this organization
+          required: true
+          schema:
+            type: integer
+        - name: roleName
+          in: query
+          description: Staff role name
+          schema:
+            type: string
+        - name: brand
+          in: query
+          description: Notification brand
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  resultCode:
+                    type: integer
+              example:
+                resultCode: 0
+
+    delete:
+      summary: Remove Staff
+      operationId: Remove Staff
+      description: Remove a user from organization staff
+      tags:
+        - Administrators
+      security:
+        - adminApiKey: []
+      parameters:
+        - name: organizationId
+          in: path
+          description: Organization ID
+          required: true
+          schema:
+            type: integer
+        - name: userId
+          in: query
+          description: Staff user ID to remove from this organization
           required: true
           schema:
             type: integer
@@ -1628,6 +1837,54 @@ paths:
           description: ZIP archive
         '404':
           description: Resource not found
+
+
+  /admin/json/notificationTemplates:
+    post:
+      summary: Upload Notification Template
+      operationId: Upload Notification Template
+      description: |-
+        Upload a new or replace an existing notification template.
+        Available only for admins with system configuration access.
+        
+        The `Content-Type` header must be `text/plain`.
+        
+        The LZ4 compressed template text size must not exceed 60,000 bytes.
+      tags:
+        - Notifications
+      security:
+        - adminApiKey: []
+      parameters:
+        - name: name
+          in: query
+          description: Template name with a relative path like `bots/report.vm`
+          required: true
+          schema:
+            type: string
+        - name: brand
+          in: query
+          description: Template brand
+          required: true
+          schema:
+            type: string
+        - name: lang
+          in: query
+          description: Template language
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  resultCode:
+                    type: integer
+              example:
+                resultCode: 0
 
 
   /admin/json/users:
@@ -2291,8 +2548,6 @@ paths:
 
         Locations will be added or moved to the organization automatically, if they are not there.
 
-        To remove locations from the organization set the `delete` field to `true`.
-
         This API does not guaranty that the request will be performed for all locations.
         The error code may not be returned in this case.
       tags:
@@ -2315,7 +2570,6 @@ paths:
                 - 124
                 - 125
               notes: Notes text
-              delete: false
             schema:
               type: object
               properties:
@@ -2330,9 +2584,6 @@ paths:
                 notes:
                   type: string
                   description: Location notes
-                delete:
-                  type: boolean
-                  description: Remove locations from the organization
               required:
                 - locationIds
       responses:

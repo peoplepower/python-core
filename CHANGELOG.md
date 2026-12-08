@@ -5,6 +5,40 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.4] - 2026-12-08
+
+### Added
+- UserCommunication: `subscribe_to_events`, `get_event_subscriptions`, and
+  `delete_event_subscriptions` for the new `/cloud/json/eventSubscriptions`
+  endpoints
+- UserCommunication: `escalation_id` filter on `get_notifications`;
+  `subscription_type` on `post_push_notification_token`
+- Admin Organizations: `get_staff`, `add_staff`, and `remove_staff` for the new
+  `/admin/json/organizations/{organizationId}/staff` endpoints
+- Admin Organizations: `add_brand` (`POST /admin/json/brands`) and
+  `upload_notification_template` (`POST /admin/json/notificationTemplates`)
+- Devices: `lock_preregistered_devices` (`PUT /cloud/json/preregistered`)
+- DeviceMeasurements: `organization_id` on `submit_data_request`
+
+### Changed
+- API specs (cloud, admin, bots) updated to server API v67
+- Devices: `get_firmware_jobs` and `set_firmware_update_status_v2` now require
+  `location_id`; `user_id` is removed (breaking)
+- Devices: `get_preregistered_device` calls `GET /cloud/json/preregistered` and
+  accepts a list of device IDs; the response lists them under `devices`
+  instead of a single `device` (breaking)
+- Bot Analytic: `upload_goicon_document` parameter `visible_to_residents`
+  renamed to `visible_to_resident` (breaking)
+
+### Removed
+- UserCommunication: `support` (`POST /cloud/json/support`)
+- DeviceMeasurements: `send_device_commands` (`PUT /cloud/json/parameters`);
+  use `send_device_command` for one device at a time
+- Bot Analytic: `set_device_parameters` and `inject_device_parameters`
+  (`POST /analytic/devices/{deviceId}/parameters`)
+- Admin Locations: `delete` on `add_update_delete_organization_locations`;
+  use `delete_organization_location` instead
+
 ## [1.0.3] - 2026-10-05
 
 ### Added
@@ -76,6 +110,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Installation and quick start guide
 - SDK and CLI usage examples
 
-[Unreleased]: https://github.com/peoplepower/python-core/compare/v1.0.2...HEAD
+[Unreleased]: https://github.com/peoplepower/python-core/compare/v1.0.4...HEAD
+[1.0.4]: https://github.com/peoplepower/python-core/compare/v1.0.3...v1.0.4
+[1.0.3]: https://github.com/peoplepower/python-core/compare/v1.0.2...v1.0.3
 [1.0.2]: https://github.com/peoplepower/python-core/compare/v1.0.0...v1.0.2
 [1.0.0]: https://github.com/peoplepower/python-core/releases/tag/v1.0.0

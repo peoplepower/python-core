@@ -221,23 +221,20 @@ class Locations(API):
         organization_id: int,
         location_ids: List[int],
         notes: str = None,
-        delete: bool = None,
         start_date: str = None,
     ) -> Result:
         """
         Batch API to manage locations in an organization.
 
         Locations will be added or moved to the organization automatically if they are not there.
-        To remove locations from the organization, set the delete field to True.
 
         Note: This API does not guarantee that the request will be performed for all locations.
         The error code may not be returned in this case.
 
         Args:
             organization_id: Organization ID
-            location_ids: List of location IDs to add, update, or delete
+            location_ids: List of location IDs to add or update
             notes: Notes text to add/update
-            delete: Set to True to remove locations from the organization
             start_date: Date the locations joined the organization; must be between the
                 current organization start date and now
 
@@ -250,7 +247,6 @@ class Locations(API):
         data = {
             "locationIds": location_ids,
             "notes": notes,
-            "delete": delete,
             "startDate": start_date,
         }
         data = {k: v for k, v in data.items() if v is not None}
