@@ -1,5 +1,11 @@
 # Log
 
+## 2026-12-14
+### Graph gardening
+* Linked the orphan concepts [Repo layout](/architecture/repo-layout.md) and [Adding knowledge](/playbooks/adding-knowledge.md) from the bundle README layout table (carried forward).
+* New: linked “Admin staff” in [API surface](/apis/api-surface.md) to the developer-knowledge Staff Users concept.
+* Link changes only. No claims or trust fields changed.
+
 ## 2026-12-08
 
 * **Update**: Server API spec v65 → v67. No API classes added or removed. Added event subscriptions on `UserCommunication`; staff, `add_brand` and `upload_notification_template` on admin `Organizations`; `Devices.lock_preregistered_devices`. Removed `UserCommunication.support`, `DeviceMeasurements.send_device_commands`, and bot `Analytic.set_device_parameters` / `inject_device_parameters`. Updated the api-surface concept.
