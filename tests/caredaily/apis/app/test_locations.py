@@ -1,5 +1,4 @@
 import unittest
-import json
 from unittest.mock import MagicMock
 from caredaily.apis.app import Locations
 from caredaily.models import APIKeyType
@@ -19,7 +18,7 @@ class TestLocations(unittest.TestCase):
         self.mock_adapter.post.assert_called_once()
         args, kwargs = self.mock_adapter.post.call_args
         self.assertEqual(args[0], '/cloud/json/location')
-        self.assertEqual(kwargs['ep_json'], json.dumps(location_data))
+        self.assertEqual(kwargs['ep_json'], location_data)
         self.assertEqual(result, 'create-result')
 
     def test_update_location(self):
@@ -35,7 +34,7 @@ class TestLocations(unittest.TestCase):
         result = self.loc.update_location(location_id=1, data=location_data, analytic_key='analytic_key')
         args, kwargs = self.mock_adapter.put.call_args
         self.assertEqual(args[0], '/cloud/json/location/1')
-        self.assertEqual(kwargs['ep_json'], json.dumps(location_data))
+        self.assertEqual(kwargs['ep_json'], location_data)
         self.mock_adapter._get_headers.assert_called_once_with('analytic_key', APIKeyType.ANALYTIC)
         self.assertEqual(result, 'update-result')
 
@@ -63,7 +62,7 @@ class TestLocations(unittest.TestCase):
         self.mock_adapter.post.assert_called_once()
         args, kwargs = self.mock_adapter.post.call_args
         self.assertEqual(args[0], '/cloud/json/location/1/events')
-        self.assertEqual(kwargs['ep_json'], json.dumps(event_data))
+        self.assertEqual(kwargs['ep_json'], event_data)
         self.assertEqual(result, 'event-result')
 
     def test_get_location_events_history(self):
@@ -121,7 +120,7 @@ class TestLocations(unittest.TestCase):
         self.mock_adapter.post.assert_called_once()
         args, kwargs = self.mock_adapter.post.call_args
         self.assertEqual(args[0], '/cloud/json/location/1/users')
-        self.assertEqual(kwargs['ep_json'], json.dumps({'users': users_data}))
+        self.assertEqual(kwargs['ep_json'], {'users': users_data})
         self.assertEqual(result, 'add-users-result')
 
     def test_update_location_user(self):
@@ -338,7 +337,7 @@ class TestLocations(unittest.TestCase):
         self.mock_adapter.put.assert_called_once()
         args, kwargs = self.mock_adapter.put.call_args
         self.assertEqual(args[0], '/cloud/json/locations/1/narratives')
-        self.assertEqual(kwargs['ep_json'], json.dumps(narrative_data))
+        self.assertEqual(kwargs['ep_json'], narrative_data)
         self.assertEqual(kwargs['ep_params']['scope'], 2)
         self.assertEqual(kwargs['ep_params']['publish'], True)
         self.assertNotIn('store', kwargs['ep_params'])
@@ -428,7 +427,7 @@ class TestLocations(unittest.TestCase):
         self.mock_adapter.put.assert_called_once()
         args, kwargs = self.mock_adapter.put.call_args
         self.assertEqual(args[0], '/cloud/json/locations/1/state')
-        self.assertEqual(kwargs['ep_json'], json.dumps(state_data))
+        self.assertEqual(kwargs['ep_json'], state_data)
         self.assertEqual(kwargs['ep_params']['name'], 'state_name')
         self.assertEqual(kwargs['ep_params']['overwrite'], True)
         self.assertEqual(result, 'put-state-result')
@@ -465,7 +464,7 @@ class TestLocations(unittest.TestCase):
         self.mock_adapter.put.assert_called_once()
         args, kwargs = self.mock_adapter.put.call_args
         self.assertEqual(args[0], '/cloud/json/locations/1/timeStates')
-        self.assertEqual(kwargs['ep_json'], json.dumps(state_data))
+        self.assertEqual(kwargs['ep_json'], state_data)
         self.assertEqual(kwargs['ep_params']['name'], 'state_name')
         self.assertEqual(kwargs['ep_params']['timestampMs'], 1000)
         self.assertEqual(result, 'put-time-state-result')
@@ -512,6 +511,6 @@ class TestLocations(unittest.TestCase):
         self.mock_adapter.post.assert_called_once()
         args, kwargs = self.mock_adapter.post.call_args
         self.assertEqual(args[0], '/cloud/json/location/1/presence')
-        self.assertEqual(kwargs['ep_json'], json.dumps(presence_data))
+        self.assertEqual(kwargs['ep_json'], presence_data)
         self.assertEqual(result, 'add-presence-result')
 
