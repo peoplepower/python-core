@@ -92,6 +92,11 @@ def find_endpoint_in_codebase(endpoint_path: str, method: str, codebase_path: Pa
         search_paths = [endpoint_path]  # Use as-is
     else:
         search_paths = [f"/espapi{endpoint_path}", endpoint_path]
+    # The spec documents the OpenAI endpoints under /clouse/json/, a typo the
+    # server does not serve; the SDK calls /cloud/json/ (checked 2026-12-21).
+    if endpoint_path.startswith('/clouse/'):
+        fixed = '/cloud/' + endpoint_path[len('/clouse/'):]
+        search_paths += [f"/espapi{fixed}", fixed]
     
     # Search for the endpoint path in Python files
     for py_file in codebase_path.rglob('*.py'):

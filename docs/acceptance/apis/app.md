@@ -49,7 +49,7 @@
 | Update Location User | PUT | /espapi/cloud/json/location/{locationId}/users | locationId, user info | JSON result | update_location_user | To Review |
 | Delete Location User | DELETE | /espapi/cloud/json/location/{locationId}/users | locationId, userId | JSON result | delete_location_user | To Review |
 | Add Sub-Location | PUT | /espapi/cloud/json/location/{locationId}/subs | locationId, subLocationId, startDate | JSON result | add_sub_location | To Review |
-| Delete Sub-Location | DELETE | /espapi/cloud/json/location/{locationId}/subs | locationId, subLocationId | JSON result | delete_sub_location | To Review |
+| Delete Sub-Location | DELETE | /espapi/cloud/json/location/{locationId}/subs | locationId, subLocationId, endDate | JSON result | delete_sub_location | To Review |
 | Get Location Spaces | GET | /espapi/cloud/json/location/{locationId}/spaces | locationId | Spaces | get_location_spaces | To Review |
 | Delete Location Space | DELETE | /espapi/cloud/json/location/{locationId}/spaces | locationId, spaceId | JSON result | delete_location_space | To Review |
 | Get Narratives | GET | /espapi/cloud/json/locations/{locationId}/narratives | locationId, filters | Narratives | get_narratives | To Review |
@@ -65,7 +65,7 @@
 | Get Location Totals | GET | /espapi/cloud/json/locationTotals | locationId, devices, files, rules | Totals | get_location_totals | To Review |
 | Get Presence IDs | GET | /espapi/cloud/json/presence | paramsMap | JSON result | get_presence_ids | To Review |
 | Add Location Presence | POST | /espapi/cloud/json/presence | paramsMap | JSON result | add_location_presence | To Review |
-| Register a Device | POST | /espapi/cloud/json/devices | device info | JSON result | register_a_device | To Review |
+| Register a Device | POST | /espapi/cloud/json/devices | deviceId, locationId, proxyId, deviceType, authToken, startDate, desc, goalId, modelId, userId, ACTIVATION_KEY header, properties | JSON result | register_device | To Review |
 | Get Devices | GET | /espapi/cloud/json/devices | locationId, userId, checkPersistent, spaceId, getTags, prospect | Devices | get_devices | To Review |
 | Delete Multiple Devices | DELETE | /espapi/cloud/json/devices | deviceId(s), locationId, keepOnAccount, keepSlave, keepSlaveOnGateway, clear | JSON result | delete_multiple_devices | To Review |
 | Get Single Device | GET | /espapi/cloud/json/devices/{deviceId} | deviceId, locationId, checkConnected | Device info | get_device | To Review |
@@ -76,12 +76,11 @@
 | Device Copy Simulator | POST | /espapi/cloud/json/locations/{locationId}/devices/{deviceId}/copySimulator | locationId, deviceId, simulatedLocationId | JSON result | device_copy_simulator | To Review |
 | Get Device Activation Info | GET | /espapi/cloud/json/locations/{locationId}/deviceActivation/{deviceType} | locationId, deviceType, sendEmail | Activation info | get_device_activation_information | To Review |
 | Get Device Properties | GET | /espapi/cloud/json/devices/{deviceId}/properties | deviceId, locationId, name, index | Properties | get_device_properties | To Review |
-| Set Device Properties | PUT | /espapi/cloud/json/devices/{deviceId}/properties | deviceId, locationId, properties | JSON result | set_device_properties | To Review |
+| Set Device Properties | POST | /espapi/cloud/json/devices/{deviceId}/properties | deviceId, locationId, property | JSON result | set_device_properties | To Review |
 | Delete Device Property | DELETE | /espapi/cloud/json/devices/{deviceId}/properties | deviceId, locationId, name | JSON result | delete_device_property | To Review |
 | Link Device to Space | PUT | /espapi/cloud/json/locations/{locationId}/devices/{deviceId}/spaces/{spaceId} | locationId, deviceId, spaceId | JSON result | link_device_to_space | To Review |
 | Unlink Device from Space | DELETE | /espapi/cloud/json/locations/{locationId}/devices/{deviceId}/spaces/{spaceId} | locationId, deviceId, spaceId | JSON result | unlink_device_from_space | To Review |
-| Get Firmware Update Jobs | GET | /espapi/cloud/json/fwupdate | deviceId, locationId | Jobs | get_firmware_update_jobs | To Review |
-| Set Firmware Update Status | PUT | /espapi/cloud/json/fwupdate | deviceId, status, index, startDate, userId | JSON result | set_firmware_update_status | To Review |
+| Set Firmware Update Status | PUT | /espapi/cloud/json/fwupdate | locationId, deviceId, status, index, startDate | JSON result | set_firmware_update_status | To Review |
 | Get Device Logs | GET | /espapi/cloud/json/deviceLogs | locationId, deviceId, startDate, endDate | Logs | get_device_logs | To Review |
 | Get Device Log Content | GET | /espapi/cloud/json/deviceLogContent | locationId, deviceId, logDate | Log content URL | get_device_log_content | To Review |
 | Test Video Players | GET | /espapi/cloud/json/testVideoPlayers | deviceId | JSON result | test_video_players | To Review |
@@ -104,9 +103,8 @@
 | Get Notifications | GET | /espapi/cloud/json/notifications | userId, startDate, endDate, locationId, sourceType, deliveryType, notificationType | Notifications | get_notifications | To Review |
 | Post Support Ticket | POST | /espapi/cloud/json/support | appName, firstName, lastName, email, subject, text, subscribe | JSON result | post_support_ticket | To Review |
 | Post Feedback | POST | /espapi/cloud/json/feedback | feedback | JSON result | post_feedback | To Review |
-| Get Feedback by Search | GET | /espapi/cloud/json/feedback/{appName}/{type} | appName, type, startPos, length, productId, productCategory, disabled | Feedbacks | get_feedback_by_search | To Review |
+| Get Feedback | GET | /cloud/json/feedback | appName, type, startPos, length, startDate, endDate | Feedbacks | get_feedback | To Review |
 | Get Specific Feedback | GET | /espapi/cloud/json/feedback/{feedbackId} | feedbackId | Feedback | get_specific_feedback | To Review |
-| Vote for Feedback | PUT | /espapi/cloud/json/feedback/{feedbackId}/{rank} | feedbackId, rank | JSON result | vote_for_feedback | To Review |
 | Support | POST | /espapi/cloud/json/support | support info | JSON result | support | To Review |
 | Get Questions | GET | /espapi/cloud/json/questions | locationId, answerStatus, editable, collectionName, questionId, appInstanceId, lang, limit | Questions | get_questions | To Review |
 | Answer Questions | PUT | /espapi/cloud/json/questions | locationId, answers, checkIfValid | JSON result | answer_questions | To Review |

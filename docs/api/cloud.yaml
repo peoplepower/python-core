@@ -1,7 +1,7 @@
 openapi: 3.1.1
 info:
   title: 'Care Daily AI and IoT Platform: Application API'
-  version: '67'
+  version: '68'
   description: |-
     The Care Daily AI and IoT Platform is the most comprehensive carrier-grade software suite ever developed for the creation and deployment of family-centric smart home and building services.
     The Care Daily AI Platform supports an AI Marketplace for 24/7 assistive services built with IoT devices, including coordination and communications between families and professionals.
@@ -1239,7 +1239,8 @@ paths:
       description: |-
         Generate a new RSA signature private/public keys pair for the user.
         Return the private key and store the public key in the user's account.
-        The returned key can be used either for end-user login on the 1'st step or for administrator login on the 2'nd step.
+        The returned key can be used either for end-user login on the 1'st step or for administrator, service or staff login on the 2'nd step.
+        An end-user, administrator, service or staff API key can be used.
       tags:
         - Authentication
       security:
@@ -1255,7 +1256,8 @@ paths:
           in: query
           description: |-
             Generate keys for the end-user 1'st step login.
-            Otherwise the keys usage will be defined from the authentication API key type.
+            Otherwise the keys usage will be defined from the authentication API key type:
+            the 2'nd step login for administrator and staff API keys, the 1'st step login for other keys.
           schema:
             type: boolean
       responses:
@@ -1271,18 +1273,25 @@ paths:
                   privateKey:
                     type: string
                     description: PKCS#8 encoded private key in Base64 format
+                  step2:
+                    type: boolean
+                    description: If these must be used for administrator, service or staff login on the 2'nd step.
                   admin:
                     type: boolean
-                    description: If these must be used for administrator login on the 2'nd step.
+                    deprecated: true
+                    description: Same as step2. Kept for backward compatibility.
               example:
                 resultCode: 0
                 privateKey: UugJtGEXxMfnVyql4N4crIAfqOUlJ=
+                step2: false
                 admin: false
 
     put:
       summary: Put Signature Public Key
       operationId: Put Public Key
-      description: Upload own RSA signature public key to the account.
+      description: |-
+        Upload own RSA signature public key to the account.
+        An end-user, administrator, service or staff API key can be used.
       tags:
         - Authentication
       security:
@@ -1293,12 +1302,13 @@ paths:
           description: App name used to store the public key
           required: true
           schema:
-            type: integer
+            type: string
         - name: endUser
           in: query
           description: |-
             Use this key for the end-user 1'st step login.
-            Otherwise the key's usage will be defined from the authentication API key type.
+            Otherwise the key's usage will be defined from the authentication API key type:
+            the 2'nd step login for administrator and staff API keys, the 1'st step login for other keys.
           schema:
             type: boolean
       requestBody:
@@ -1322,11 +1332,16 @@ paths:
                 properties:
                   resultCode:
                     type: integer
+                  step2:
+                    type: boolean
+                    description: If this key must be used for administrator, service or staff login on the 2'nd step.
                   admin:
                     type: boolean
-                    description: If these must be used for administrator login on the 2'nd step.
+                    deprecated: true
+                    description: Same as step2. Kept for backward compatibility.
               example:
-                resultCode: 0,
+                resultCode: 0
+                step2: true
                 admin: true
 
 
@@ -4852,6 +4867,13 @@ paths:
           description: Priorities. Multiple values supported.
           schema:
             type: integer
+        - name: locationTag
+          in: query
+          description: |-
+            Location tags. Multiple values supported.
+            Used with the `organizationId` parameter only to select escalations from locations having any of the provided tags.
+          schema:
+            type: string
       responses:
         '200':
           description: Escalations
@@ -5098,6 +5120,11 @@ paths:
                           Organization ID. Required if the `locationId` field not provided.
                           The user must be an organization admin or staff user.
                           Ignored if the `locationId` field is provided.
+                      subOrgs:
+                        type: boolean
+                        description: |-
+                          Include events from all sub-organizations of the organization.
+                          Used with the `organizationId` field only. Default is false.
                       locationTags:
                         type: array
                         maxItems: 10
@@ -5164,6 +5191,12 @@ paths:
         - Location Events
       security:
         - userApiKey: []
+      parameters:
+        - name: staffId
+          in: query
+          description: Get result as called by this staff user
+          schema:
+            type: string
       responses:
         '200':
           description: Event subscriptions
@@ -5191,6 +5224,9 @@ paths:
                         organizationId:
                           type: integer
                           description: Organization ID, if the subscription is for an organization
+                        subOrgs:
+                          type: boolean
+                          description: Events from sub-organizations are included
                         locationTags:
                           type: array
                           items:
@@ -7094,7 +7130,10 @@ paths:
     post:
       summary: Set Device Properties
       operationId: Set Device Properties
-      description: A Device Property allows you to associate some extra key/value information with a particular device. Device Property keys and values can be 250 characters maximum.
+      description: |-
+        A Device Property allows you to associate some extra key/value information with a particular device.
+        A property name can be 250 characters maximum, a property value 10000 characters maximum, and a property index 50 characters maximum.
+        Longer values and indexes are truncated.
       tags:
         - Devices
       security:
@@ -7134,12 +7173,15 @@ paths:
                       name:
                         type: string
                         description: Property name
+                        maxLength: 250
                       value:
                         type: string
                         description: Property value
+                        maxLength: 10000
                       index:
                         type: string
                         description: Optional property index
+                        maxLength: 50
                     required:
                       - name
                       - value
@@ -9864,7 +9906,6 @@ paths:
       operationId: Post Crowd Feedback
       description: |-
         Crowd feedback is first delivered to a support email for moderation.
-        If the feedback is unique, then the support staff will make it public for other users to vote on.
   
         The API returns the created feedback record ID and if a ticket has been created in a support cloud, then the ticket ID and the brand name.
       tags:
@@ -9895,8 +9936,6 @@ paths:
                 deviceId: ABC123
                 deviceModel: iPhone
                 deviceOs: 7.0.4
-                productId: 123
-                productCategory: 2200
                 viewer: Android Samsung S3
                 description: It would be best if the app will be able to ..
             schema:
@@ -9932,12 +9971,6 @@ paths:
                     deviceOs:
                       type: string
                       description: Operating system on the device that generated the request (i.e. iOS 8.1.2)
-                    productId:
-                      type: integer
-                      description: Product ID, present if the user is giving feedback on a specific type of product.
-                    productCategory:
-                      type: integer
-                      description: Category of the product, present if the user is giving feedback on a specific type of product.
                     viewer:
                       type: string
                       description: Viewer description
@@ -9967,26 +10000,22 @@ paths:
                 brand: care
                 ticketId: 12345
 
-
-  /cloud/json/feedback/{appName}/{type}:
     get:
-      summary: Get Crowd Feedback by Searching
-      operationId: Get Crowd Feedback by Searching
+      summary: Get Crowd Feedback
+      operationId: Get user's own Crowd Feedback by searching
       tags:
         - User Communications
       security:
         - userApiKey: []
       parameters:
         - name: appName
-          in: path
+          in: query
           description: Unique name / identifier of the app or product, selected by the developer
-          required: true
           schema:
             type: string
         - name: type
-          in: path
+          in: query
           description: <b>1</b> - New feature request<br><b>2</b> - Problem report
-          required: true
           schema:
             type: integer
             enum: [1,2]
@@ -9998,24 +10027,19 @@ paths:
         - name: length
           in: query
           description: Number of records to return.
-          required: true
           schema:
             type: integer
-        - name: productId
+            default: 100
+        - name: startDate
           in: query
-          description: Filter the response by product ID. You may include multiple of these parameters to filter by multiple product IDs.
+          description: Return feedbacks created at or after this date
           schema:
-            type: integer
-        - name: productCategory
+            type: string
+        - name: endDate
           in: query
-          description: Filter the response by product category. You may include multiple of these parameters to filter by multiple product categories.
+          description: Return feedbacks created before this date
           schema:
-            type: integer
-        - name: disabled
-          in: query
-          description: Return not enabled feedbacks as well.
-          schema:
-            type: boolean
+            type: string
       responses:
         '200':
           description: Feedbacks
@@ -10049,20 +10073,14 @@ paths:
                           type: string
                         deviceOs:
                           type: string
-                        productId:
-                          type: integer
-                        productCategory:
-                          type: integer
                         viewer:
                           type: string
                         description:
                           type: string
-                        votingCount:
+                        creationDate:
+                          type: string
+                        creationDateMs:
                           type: integer
-                        rank:
-                          type: integer
-                        enabled:
-                          type: boolean
               example:
                 resultCode: 0
                 feedbacks:
@@ -10075,13 +10093,10 @@ paths:
                     deviceId: ABC123
                     deviceModel: iPhone
                     deviceOs: 7.0.4
-                    productId: 123
-                    productCategory: 2200
                     viewer: Android Samsung S3
                     description: It would be best if the app will be able to ..
-                    votingCount: 10
-                    rank: 1
-                    enabled: true
+                    creationDate: '2026-12-18T15:20:00Z'
+                    creationDateMs: 1797607200000
 
 
   /cloud/json/feedback/{feedbackId}:
@@ -10132,20 +10147,14 @@ paths:
                           type: string
                         deviceOs:
                           type: string
-                        productId:
-                          type: integer
-                        productCategory:
-                          type: integer
                         viewer:
                           type: string
                         description:
                           type: string
-                        votingCount:
+                        creationDate:
+                          type: string
+                        creationDateMs:
                           type: integer
-                        rank:
-                          type: integer
-                        enabled:
-                          type: boolean
               example:
                 resultCode: 0
                 feedbacks:
@@ -10158,49 +10167,10 @@ paths:
                     deviceId: ABC123
                     deviceModel: iPhone
                     deviceOs: 7.0.4
-                    productId: 123
-                    productCategory: 2200
                     viewer: Android Samsung S3
                     description: It would be best if the app will be able to ..
-                    votingCount: 10
-                    rank: 1
-                    enabled: true
-
-
-  /cloud/json/feedback/{feedbackId}/{rank}:
-    put:
-      summary: Vote for Feedback
-      operationId: Vote for Feedback
-      tags:
-        - User Communications
-      security:
-        - userApiKey: []
-      parameters:
-        - name: feedbackId
-          in: path
-          description: Feedback ID to vote on
-          required: true
-          schema:
-            type: integer
-        - name: rank
-          in: path
-          description: 'Rank: 1 to cast a vote, 0 to remove a vote.'
-          required: true
-          schema:
-            type: integer
-      responses:
-        '200':
-          description: OK
-          headers: {}
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  resultCode:
-                    type: integer
-              example:
-                resultCode: 0
+                    creationDate: '2026-12-18T15:20:00Z'
+                    creationDateMs: 1797607200000
 
 
   /cloud/json/messageTopics:
@@ -11273,8 +11243,6 @@ paths:
       summary: Answer Bot Questions
       operationId: Answer Bot Questions
       description: |-
-        After answering a question, if the question is aggregated publicly then the user should also see how other people voted.
-
         A user can skip the question or prefer to not answer it by setting the corresponding answer status.
 
         Providing just the question ID the UI app can mark the question as notified.
@@ -12150,8 +12118,10 @@ paths:
                     properties:
                       name:
                         type: string
+                        maxLength: 250
                       value:
                         type: string
+                        maxLength: 10000
                       displayType:
                         type: integer
                     required:

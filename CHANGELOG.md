@@ -5,6 +5,70 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.5] - 2026-12-21
+
+### Added
+- UserCommunication: `get_feedback` for the new `GET /cloud/json/feedback`,
+  which returns the signed in user's own crowd feedback
+- UserCommunication: `staff_id` on `get_event_subscriptions`
+- Locations: `location_tag` filter on `get_escalations`, used with
+  `organization_id`
+- Admin Organizations: `get_notification_templates` and
+  `delete_notification_template` (`GET` and `DELETE
+  /admin/json/notificationTemplates`)
+- Admin Organizations: `admin_id` and `staff_id` on `get_organizations`
+- Bot Analytic: `add_ticket_comment` (`PUT /analytic/ticket`) adds a comment to
+  an existing Zendesk ticket
+- Locations: `get_sub_locations_history`
+  (`GET /cloud/json/location/{locationId}/subs`), the history of parent or
+  child location associations
+
+### Changed
+- API specs (cloud, admin, bots) updated to server API v68
+- Docstrings updated for v68: `subOrgs` on event subscriptions, the `step2`
+  field on signature key responses (`admin` is now a deprecated alias),
+  property length limits, the feedback response fields, and the `address`
+  field on `submit_ticket`
+- AI: docstrings for `send_openai_request` and `get_openai_token` list the
+  `openai_path` values and the `expiry` unit, and record that the spec's
+  `/clouse/json/` paths are a typo: the server serves `/cloud/json/openai` and
+  `/cloud/json/openaiToken`, which the SDK already calls
+- Locations: `add_sub_location` and `delete_sub_location` now call
+  `PUT` / `DELETE /cloud/json/location/{locationId}/subs`; the old
+  `/subLocations` path is no longer in the spec. `add_sub_location` takes
+  `start_date` and `delete_sub_location` takes `end_date`
+- Devices: `register_device` now calls `POST /cloud/json/devices` with the device
+  ID in the query string, and adds `proxy_id`, `auth_token`, `properties` (sent
+  as the request body) and `activation_key` (sent as the `ACTIVATION_KEY`
+  header). `start_date_ms` is renamed `start_date` and accepts milliseconds or
+  ISO 8601; `new_device` is removed, since the spec has no such parameter
+  (breaking)
+- Devices: `set_device_properties` now uses `POST` with the body key `property`,
+  as the spec defines; it used `PUT`, the key `properties`, and a body encoded
+  as JSON twice (breaking)
+- Devices: `set_firmware_update_status` now calls `PUT /cloud/json/fwupdate` with
+  `device_id` in the query string, and takes `index` and `start_date`; `job_id`
+  is removed, since the spec has no such parameter (breaking)
+
+### Fixed
+- Devices: `update_device` (spaces), `upload_sensitivity_map`,
+  `register_device_voip_account`, and `make_device_voip_call` sent their JSON
+  body encoded twice, so the server received a quoted string instead of an
+  object
+
+### Removed
+- UserCommunication: `get_feedback_by_search`
+  (`GET /cloud/json/feedback/{appName}/{type}`); use `get_feedback`, which
+  returns only the signed in user's feedback (breaking)
+- UserCommunication: `vote_for_feedback`
+  (`PUT /cloud/json/feedback/{feedbackId}/{rank}`) (breaking)
+- Locations: `add_sub_location_v2` and `delete_sub_location_v2`; use
+  `add_sub_location` and `delete_sub_location` (breaking)
+- Devices: `register_device_v2`, `set_device_properties_v2`, and
+  `set_firmware_update_status_v2`; use the methods without `_v2` (breaking)
+- Devices: `get_firmware_update_jobs` (`GET /cloud/json/devices/{deviceId}/firmware`,
+  not in the spec); use `get_firmware_jobs` (breaking)
+
 ## [1.0.4] - 2026-12-08
 
 ### Added
@@ -110,7 +174,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Installation and quick start guide
 - SDK and CLI usage examples
 
-[Unreleased]: https://github.com/peoplepower/python-core/compare/v1.0.4...HEAD
+[Unreleased]: https://github.com/peoplepower/python-core/compare/v1.0.5...HEAD
+[1.0.5]: https://github.com/peoplepower/python-core/compare/v1.0.4...v1.0.5
 [1.0.4]: https://github.com/peoplepower/python-core/compare/v1.0.3...v1.0.4
 [1.0.3]: https://github.com/peoplepower/python-core/compare/v1.0.2...v1.0.3
 [1.0.2]: https://github.com/peoplepower/python-core/compare/v1.0.0...v1.0.2

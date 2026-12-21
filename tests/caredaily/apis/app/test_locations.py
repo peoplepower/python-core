@@ -150,22 +150,68 @@ class TestLocations(unittest.TestCase):
         self.assertEqual(result, 'delete-user-result')
 
     def test_add_sub_location(self):
-        self.mock_adapter.post.return_value = 'add-sub-result'
+        self.mock_adapter.put.return_value = 'add-sub-result'
         result = self.loc.add_sub_location(location_id=1, sub_location_id=2)
-        self.mock_adapter.post.assert_called_once()
-        args, kwargs = self.mock_adapter.post.call_args
-        self.assertEqual(args[0], '/cloud/json/location/1/subLocations')
-        self.assertEqual(kwargs['ep_params']['subLocationId'], 2)
+        self.mock_adapter.put.assert_called_once()
+        args, kwargs = self.mock_adapter.put.call_args
+        self.assertEqual(args[0], '/cloud/json/location/1/subs')
+        self.assertEqual(kwargs['ep_params'], {'subLocationId': 2})
         self.assertEqual(result, 'add-sub-result')
+
+    def test_add_sub_location_with_start_date(self):
+        self.loc.add_sub_location(
+            location_id=1, sub_location_id=2, start_date='2026-12-21T00:00:00Z'
+        )
+        args, kwargs = self.mock_adapter.put.call_args
+        self.assertEqual(
+            kwargs['ep_params'],
+            {'subLocationId': 2, 'startDate': '2026-12-21T00:00:00Z'},
+        )
 
     def test_delete_sub_location(self):
         self.mock_adapter.delete.return_value = 'delete-sub-result'
         result = self.loc.delete_sub_location(location_id=1, sub_location_id=2)
         self.mock_adapter.delete.assert_called_once()
         args, kwargs = self.mock_adapter.delete.call_args
-        self.assertEqual(args[0], '/cloud/json/location/1/subLocations')
-        self.assertEqual(kwargs['ep_params']['subLocationId'], 2)
+        self.assertEqual(args[0], '/cloud/json/location/1/subs')
+        self.assertEqual(kwargs['ep_params'], {'subLocationId': 2})
         self.assertEqual(result, 'delete-sub-result')
+
+    def test_delete_sub_location_with_end_date(self):
+        self.loc.delete_sub_location(
+            location_id=1, sub_location_id=2, end_date='2026-12-21T00:00:00Z'
+        )
+        args, kwargs = self.mock_adapter.delete.call_args
+        self.assertEqual(
+            kwargs['ep_params'],
+            {'subLocationId': 2, 'endDate': '2026-12-21T00:00:00Z'},
+        )
+
+    def test_get_sub_locations_history(self):
+        self.mock_adapter.get.return_value = 'subs-history'
+        result = self.loc.get_sub_locations_history(
+            location_id=1, start_date='2026-01-01T00:00:00Z'
+        )
+        self.mock_adapter.get.assert_called_once()
+        args, kwargs = self.mock_adapter.get.call_args
+        self.assertEqual(args[0], '/cloud/json/location/1/subs')
+        self.assertEqual(kwargs['ep_params'], {'startDate': '2026-01-01T00:00:00Z'})
+        self.assertEqual(result, 'subs-history')
+
+    def test_get_sub_locations_history_parents(self):
+        self.mock_adapter.get.return_value = 'subs-history'
+        self.loc.get_sub_locations_history(
+            location_id=1,
+            start_date='2026-01-01T00:00:00Z',
+            end_date='2026-12-21T00:00:00Z',
+            parents=True,
+        )
+        args, kwargs = self.mock_adapter.get.call_args
+        self.assertEqual(
+            kwargs['ep_params'],
+            {'startDate': '2026-01-01T00:00:00Z', 'endDate': '2026-12-21T00:00:00Z',
+             'parents': True},
+        )
 
     def test_get_location_spaces(self):
         self.mock_adapter.get.return_value = 'spaces-result'
@@ -238,6 +284,21 @@ class TestLocations(unittest.TestCase):
         )
         self.mock_adapter._get_headers.assert_called_once_with('key', APIKeyType.ANALYTIC)
         self.assertEqual(kwargs['ep_headers'], {'API_KEY': 'analytic_key'})
+
+    def test_get_escalations_by_organization_with_location_tags(self):
+        self.mock_adapter.get.return_value = 'result'
+        self.loc.get_escalations(
+            organization_id=7,
+            start_date='2026-12-01T00:00:00Z',
+            location_tag=['first-floor', 'memory-care'],
+        )
+        args, kwargs = self.mock_adapter.get.call_args
+        self.assertEqual(args[0], '/cloud/json/escalations')
+        self.assertEqual(
+            kwargs['ep_params'],
+            {'organizationId': 7, 'startDate': '2026-12-01T00:00:00Z',
+             'locationTag': ['first-floor', 'memory-care']},
+        )
 
     def test_create_escalation(self):
         escalation = {'escalationType': 1, 'priority': 3, 'title': 'Fall'}

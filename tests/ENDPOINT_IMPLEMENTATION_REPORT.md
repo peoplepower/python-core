@@ -1,8 +1,8 @@
 # Endpoint Implementation Report
 
-Generated: 2026-03-27 18:27:52.555119
+Generated: 2026-12-21 10:18:01.125046
 
-**Total Endpoints:** 229
+**Total Endpoints:** 226
 **Total Operations:** 364
 **Source Files:** admin.yaml, bots.yaml, cloud.yaml
 **Implemented:** 364 (100.0%)
@@ -49,6 +49,8 @@ Generated: 2026-03-27 18:27:52.555119
 
 - ✅ **GET**: Implemented in:
   - `admin/organizations.py`
+- ✅ **POST**: Implemented in:
+  - `admin/organizations.py`
 
 #### /admin/json/devices
 
@@ -84,6 +86,15 @@ Generated: 2026-03-27 18:27:52.555119
 
 - ✅ **GET**: Implemented in:
   - `admin/locations.py`
+
+#### /admin/json/notificationTemplates
+
+- ✅ **DELETE**: Implemented in:
+  - `admin/organizations.py`
+- ✅ **GET**: Implemented in:
+  - `admin/organizations.py`
+- ✅ **POST**: Implemented in:
+  - `admin/organizations.py`
 
 #### /admin/json/organizations
 
@@ -129,32 +140,6 @@ Generated: 2026-03-27 18:27:52.555119
 - ✅ **GET**: Implemented in:
   - `admin/billing.py`
 
-#### /admin/json/organizations/{organizationId}/challenges
-
-- ✅ **GET**: Implemented in:
-  - `admin/challenges.py`
-- ✅ **POST**: Implemented in:
-  - `admin/challenges.py`
-
-#### /admin/json/organizations/{organizationId}/challenges/{challengeId}
-
-- ✅ **DELETE**: Implemented in:
-  - `admin/challenges.py`
-- ✅ **PUT**: Implemented in:
-  - `admin/challenges.py`
-
-#### /admin/json/organizations/{organizationId}/challenges/{challengeId}/participants
-
-- ✅ **GET**: Implemented in:
-  - `admin/challenges.py`
-- ✅ **PUT**: Implemented in:
-  - `admin/challenges.py`
-
-#### /admin/json/organizations/{organizationId}/challenges/{challengeId}/status/{status}
-
-- ✅ **PUT**: Implemented in:
-  - `admin/challenges.py`
-
 #### /admin/json/organizations/{organizationId}/ehrFacilities
 
 - ✅ **DELETE**: Implemented in:
@@ -183,10 +168,24 @@ Generated: 2026-03-27 18:27:52.555119
 - ✅ **GET**: Implemented in:
   - `admin/narratives.py`
 
-#### /admin/json/organizations/{organizationId}/notificationUsers
+#### /admin/json/organizations/{organizationId}/notificationAssignments
 
 - ✅ **GET**: Implemented in:
   - `admin/users.py`
+- ✅ **PUT**: Implemented in:
+  - `admin/users.py`
+
+#### /admin/json/organizations/{organizationId}/notificationGroups
+
+- ✅ **DELETE**: Implemented in:
+  - `admin/users.py`
+- ✅ **GET**: Implemented in:
+  - `admin/users.py`
+- ✅ **POST**: Implemented in:
+  - `admin/users.py`
+
+#### /admin/json/organizations/{organizationId}/notificationUsers
+
 - ✅ **PUT**: Implemented in:
   - `admin/users.py`
 
@@ -203,6 +202,27 @@ Generated: 2026-03-27 18:27:52.555119
   - `admin/organizations.py`
 
 #### /admin/json/organizations/{organizationId}/objects/{objectName}
+
+- ✅ **DELETE**: Implemented in:
+  - `admin/organizations.py`
+- ✅ **GET**: Implemented in:
+  - `admin/organizations.py`
+- ✅ **PUT**: Implemented in:
+  - `admin/organizations.py`
+
+#### /admin/json/organizations/{organizationId}/secrets
+
+- ✅ **GET**: Implemented in:
+  - `admin/organizations.py`
+
+#### /admin/json/organizations/{organizationId}/secrets/{secretName}
+
+- ✅ **DELETE**: Implemented in:
+  - `admin/organizations.py`
+- ✅ **PUT**: Implemented in:
+  - `admin/organizations.py`
+
+#### /admin/json/organizations/{organizationId}/staff
 
 - ✅ **DELETE**: Implemented in:
   - `admin/organizations.py`
@@ -268,6 +288,8 @@ Generated: 2026-03-27 18:27:52.555119
 
 #### /reports/data
 
+- ✅ **DELETE**: Implemented in:
+  - `admin/reports.py`
 - ✅ **GET**: Implemented in:
   - `admin/reports.py`
 
@@ -311,11 +333,6 @@ Generated: 2026-03-27 18:27:52.555119
 
 ### bots.yaml
 
-#### /analytic/admin/challenges/{challengeId}/participants
-
-- ✅ **GET**: Implemented in:
-  - `bot/analytic.py`
-
 #### /analytic/ai
 
 - ✅ **POST**: Implemented in:
@@ -347,8 +364,6 @@ Generated: 2026-03-27 18:27:52.555119
 
 - ✅ **GET**: Implemented in:
   - `bot/analytic.py`
-- ✅ **POST**: Implemented in:
-  - `bot/analytic.py`
 
 #### /analytic/execute
 
@@ -358,6 +373,11 @@ Generated: 2026-03-27 18:27:52.555119
   - `bot/analytic.py`
 
 #### /analytic/fallFeedback
+
+- ✅ **POST**: Implemented in:
+  - `bot/analytic.py`
+
+#### /analytic/goicon/documents
 
 - ✅ **POST**: Implemented in:
   - `bot/analytic.py`
@@ -444,6 +464,8 @@ Generated: 2026-03-27 18:27:52.555119
 #### /analytic/ticket
 
 - ✅ **POST**: Implemented in:
+  - `bot/analytic.py`
+- ✅ **PUT**: Implemented in:
   - `bot/analytic.py`
 
 #### /analytic/variables
@@ -665,6 +687,11 @@ Generated: 2026-03-27 18:27:52.555119
 - ✅ **DELETE**: Implemented in:
   - `app/clouds_integration.py`
 
+#### /cloud/json/authorizations/{authId}/discover
+
+- ✅ **PUT**: Implemented in:
+  - `app/clouds_integration.py`
+
 #### /cloud/json/authorize
 
 - ✅ **GET**: Implemented in:
@@ -696,39 +723,15 @@ Generated: 2026-03-27 18:27:52.555119
 - ✅ **POST**: Implemented in:
   - `app/professional_monitoring.py`
 
-#### /cloud/json/communityPostComments
+#### /cloud/json/commissioning
 
-- ✅ **DELETE**: Implemented in:
-  - `app/community.py`
 - ✅ **POST**: Implemented in:
-  - `app/community.py`
+  - `app/clouds_integration.py`
 
-#### /cloud/json/communityPostReaction
+#### /cloud/json/commissioningConfig
 
-- ✅ **PUT**: Implemented in:
-  - `app/community.py`
-
-#### /cloud/json/communityPosts
-
-- ✅ **DELETE**: Implemented in:
-  - `app/community.py`
 - ✅ **GET**: Implemented in:
-  - `app/community.py`
-- ✅ **POST**: Implemented in:
-  - `app/community.py`
-- ✅ **PUT**: Implemented in:
-  - `app/community.py`
-
-#### /cloud/json/communityPosts/{postId}/files
-
-- ✅ **DELETE**: Implemented in:
-  - `app/community.py`
-- ✅ **GET**: Implemented in:
-  - `app/community.py`
-- ✅ **POST**: Implemented in:
-  - `app/community.py`
-- ✅ **PUT**: Implemented in:
-  - `app/community.py`
+  - `app/clouds_integration.py`
 
 #### /cloud/json/countries
 
@@ -893,24 +896,34 @@ Generated: 2026-03-27 18:27:52.555119
 - ✅ **PUT**: Implemented in:
   - `app/user_accounts.py`
 
-#### /cloud/json/feedback
+#### /cloud/json/escalations
 
+- ✅ **GET**: Implemented in:
+  - `app/locations.py`
+- ✅ **POST**: Implemented in:
+  - `app/locations.py`
+- ✅ **PUT**: Implemented in:
+  - `app/locations.py`
+
+#### /cloud/json/eventSubscriptions
+
+- ✅ **DELETE**: Implemented in:
+  - `app/user_communication.py`
+- ✅ **GET**: Implemented in:
+  - `app/user_communication.py`
 - ✅ **POST**: Implemented in:
   - `app/user_communication.py`
 
-#### /cloud/json/feedback/{appName}/{type}
+#### /cloud/json/feedback
 
 - ✅ **GET**: Implemented in:
+  - `app/user_communication.py`
+- ✅ **POST**: Implemented in:
   - `app/user_communication.py`
 
 #### /cloud/json/feedback/{feedbackId}
 
 - ✅ **GET**: Implemented in:
-  - `app/user_communication.py`
-
-#### /cloud/json/feedback/{feedbackId}/{rank}
-
-- ✅ **PUT**: Implemented in:
   - `app/user_communication.py`
 
 #### /cloud/json/fileDevices
@@ -1019,6 +1032,8 @@ Generated: 2026-03-27 18:27:52.555119
 #### /cloud/json/location/{locationId}/subs
 
 - ✅ **DELETE**: Implemented in:
+  - `app/locations.py`
+- ✅ **GET**: Implemented in:
   - `app/locations.py`
 - ✅ **PUT**: Implemented in:
   - `app/locations.py`
@@ -1179,17 +1194,17 @@ Generated: 2026-03-27 18:27:52.555119
 
 - ✅ **GET**: Implemented in:
   - `app/device_measurements.py`
-- ✅ **PUT**: Implemented in:
-  - `app/device_measurements.py`
 
 #### /cloud/json/passcode
 
 - ✅ **GET**: Implemented in:
   - `app/authentication.py`
 
-#### /cloud/json/preregistered/{deviceId}
+#### /cloud/json/preregistered
 
 - ✅ **GET**: Implemented in:
+  - `app/devices.py`
+- ✅ **PUT**: Implemented in:
   - `app/devices.py`
 
 #### /cloud/json/pronouns
@@ -1281,11 +1296,6 @@ Generated: 2026-03-27 18:27:52.555119
 - ✅ **PUT**: Implemented in:
   - `app/device_types_and_parameters.py`
 
-#### /cloud/json/support
-
-- ✅ **POST**: Implemented in:
-  - `app/user_communication.py`
-
 #### /cloud/json/surveyAnswers
 
 - ✅ **GET**: Implemented in:
@@ -1352,15 +1362,6 @@ Generated: 2026-03-27 18:27:52.555119
 - ✅ **PUT**: Implemented in:
   - `app/user_accounts.py`
 
-#### /cloud/json/userCodes
-
-- ✅ **DELETE**: Implemented in:
-  - `app/user_accounts.py`
-- ✅ **GET**: Implemented in:
-  - `app/user_accounts.py`
-- ✅ **PUT**: Implemented in:
-  - `app/user_accounts.py`
-
 #### /cloud/json/userProperties
 
 - ✅ **GET**: Implemented in:
@@ -1399,25 +1400,15 @@ Generated: 2026-03-27 18:27:52.555119
 - ✅ **PUT**: Implemented in:
   - `app/user_accounts.py`
 
-#### /cloud/json/weather/current/geocode/{latitude}/{longitude}
+#### /clouse/json/openai
+
+- ✅ **POST**: Implemented in:
+  - `app/ai.py`
+
+#### /clouse/json/openaiToken
 
 - ✅ **GET**: Implemented in:
-  - `app/weather.py`
-
-#### /cloud/json/weather/current/location/{locationId}
-
-- ✅ **GET**: Implemented in:
-  - `app/weather.py`
-
-#### /cloud/json/weather/forecast/geocode/{latitude}/{longitude}
-
-- ✅ **GET**: Implemented in:
-  - `app/weather.py`
-
-#### /cloud/json/weather/forecast/location/{locationId}
-
-- ✅ **GET**: Implemented in:
-  - `app/weather.py`
+  - `app/ai.py`
 
 #### /espapi/oauth/approve/{approved}
 

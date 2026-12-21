@@ -1270,6 +1270,9 @@ class Analytic(API):
                     - comment: Ticket comment
                     - data: Optional data map
                     - customFields: List of custom field objects
+                - address: Optional data stream address. If set, the bot is
+                  triggered at this address after the ticket is created, and the
+                  feed has the Zendesk ticket ID in its `zenDeskTicket` field.
 
         Returns:
             Result: API response confirming ticket submission
@@ -1280,6 +1283,38 @@ class Analytic(API):
         result: Result = self.adapter.post(
             "/espapi/analytic/ticket",
             ep_json=ticket_data,
+        )
+        return result
+
+    def add_ticket_comment(
+        self,
+        comment_data: Dict,
+    ) -> Result:
+        """
+        Add Ticket Comment.
+
+        Add a comment to an existing Zendesk ticket. The comment and data are
+        rendered by the `ticket/comment.vm` template of the brand and language.
+        The request runs asynchronously.
+
+        Args:
+            comment_data: Comment data containing:
+                - brand: Brand name, used to find the Zendesk site and template
+                - lang: Language code, used to choose the template
+                - ticket: Ticket comment object with:
+                    - ticketId: Existing Zendesk ticket ID (required)
+                    - comment: Comment text (required)
+                    - data: Optional key/value string map
+
+        Returns:
+            Result: API response confirming the request
+
+        Reference:
+            https://app.peoplepowerco.com/cloud/apidocs/bots.html#tag/Bot-Notification-APIs/operation/Add%20Ticket%20Comment
+        """
+        result: Result = self.adapter.put(
+            "/espapi/analytic/ticket",
+            ep_json=comment_data,
         )
         return result
 

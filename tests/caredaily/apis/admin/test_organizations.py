@@ -23,6 +23,13 @@ class TestOrganizations(unittest.TestCase):
         self.assertIn('ep_params', kwargs)
         self.assertEqual(kwargs['ep_params'], {})
 
+    def test_get_organizations_as_admin_and_staff(self):
+        self._admin_headers()
+        self.org.get_organizations(admin_id='admin-1', staff_id='staff-1')
+        args, kwargs = self.mock_adapter.get.call_args
+        self.assertEqual(args[0], '/espapi/admin/json/organizations')
+        self.assertEqual(kwargs['ep_params'], {'adminId': 'admin-1', 'staffId': 'staff-1'})
+
     def test_create_organization_success(self):
         organization_data = {'organization': {'name': 'Test Org', 'domain': 'test.com'}}
         self.mock_adapter.post.return_value = {'organizationId': 123}
@@ -174,6 +181,34 @@ class TestOrganizations(unittest.TestCase):
         )
         self.assertEqual(kwargs['ep_data'], b'Hello $name')
         self.assertEqual(kwargs['ep_headers']['Content-Type'], 'text/plain')
+        self.assertEqual(result, {'resultCode': 0})
+
+    def test_get_notification_templates(self):
+        self._admin_headers()
+        templates = {'templates': [{'name': 'bots/report.vm', 'brand': 'default', 'lang': 'en'}]}
+        self.mock_adapter.get.return_value = templates
+        result = self.org.get_notification_templates()
+        self.mock_adapter.get.assert_called_once()
+        args, kwargs = self.mock_adapter.get.call_args
+        self.assertEqual(args[0], '/espapi/admin/json/notificationTemplates')
+        self.assertNotIn('ep_params', kwargs)
+        self.assertEqual(kwargs['ep_headers'], {'API_KEY': 'admin_key'})
+        self.assertEqual(result, templates)
+
+    def test_delete_notification_template(self):
+        self._admin_headers()
+        self.mock_adapter.delete.return_value = {'resultCode': 0}
+        result = self.org.delete_notification_template(
+            name='bots/report.vm', brand='caredaily', lang='en'
+        )
+        self.mock_adapter.delete.assert_called_once()
+        args, kwargs = self.mock_adapter.delete.call_args
+        self.assertEqual(args[0], '/espapi/admin/json/notificationTemplates')
+        self.assertEqual(
+            kwargs['ep_params'],
+            {'name': 'bots/report.vm', 'brand': 'caredaily', 'lang': 'en'},
+        )
+        self.assertEqual(kwargs['ep_headers'], {'API_KEY': 'admin_key'})
         self.assertEqual(result, {'resultCode': 0})
 
     def test_get_organization_objects_success(self):

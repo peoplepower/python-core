@@ -415,6 +415,20 @@ class TestAnalytic(unittest.TestCase):
         self.assertEqual(kwargs['ep_json'], ticket_data)
         self.assertEqual(result, {'resultCode': 0})
 
+    def test_add_ticket_comment_success(self):
+        self.mock_adapter.put.return_value = {'resultCode': 0}
+        comment_data = {
+            'brand': 'default',
+            'lang': 'en',
+            'ticket': {'ticketId': 12345, 'comment': 'The user has been located.'},
+        }
+        result = self.analytic.add_ticket_comment(comment_data=comment_data)
+        self.mock_adapter.put.assert_called_once()
+        args, kwargs = self.mock_adapter.put.call_args
+        self.assertEqual(args[0], '/espapi/analytic/ticket')
+        self.assertEqual(kwargs['ep_json'], comment_data)
+        self.assertEqual(result, {'resultCode': 0})
+
     def test_send_fall_feedback_success(self):
         self.mock_adapter.post.return_value = {'resultCode': 0}
         feedback_data = {'deviceId': 'abc123', 'classification': 'TRUE_POSITIVE', 'eventTimestamp': 1234567890}

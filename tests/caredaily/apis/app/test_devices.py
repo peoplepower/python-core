@@ -1,5 +1,4 @@
 import unittest
-import json
 from unittest.mock import MagicMock
 from caredaily.apis.app import Devices
 
@@ -16,11 +15,41 @@ class TestDevices(unittest.TestCase):
         )
         self.mock_adapter.post.assert_called_once()
         args, kwargs = self.mock_adapter.post.call_args
-        self.assertEqual(args[0], '/cloud/json/devices/dev1')
-        self.assertEqual(kwargs['ep_params']['locationId'], 1)
-        self.assertEqual(kwargs['ep_params']['deviceType'], 2)
-        self.assertEqual(kwargs['ep_params']['desc'], 'Test device')
+        self.assertEqual(args[0], '/cloud/json/devices')
+        self.assertEqual(
+            kwargs['ep_params'],
+            {'deviceId': 'dev1', 'locationId': 1, 'deviceType': 2, 'desc': 'Test device'},
+        )
+        self.assertIsNone(kwargs['ep_json'])
+        self.assertIsNone(kwargs['ep_headers'])
         self.assertEqual(result, 'register-result')
+
+    def test_register_device_all_options(self):
+        properties = [{'name': 'username', 'value': 'admin'}]
+        self.mock_adapter.post.return_value = 'register-result'
+        self.dev.register_device(
+            device_id='dev1',
+            location_id=1,
+            device_type=2,
+            model_id=7,
+            start_date='2026-12-21T00:00:00Z',
+            goal_id=3,
+            user_id=9,
+            proxy_id='proxy1',
+            auth_token=True,
+            properties=properties,
+            activation_key='act-key',
+        )
+        args, kwargs = self.mock_adapter.post.call_args
+        self.assertEqual(args[0], '/cloud/json/devices')
+        self.assertEqual(
+            kwargs['ep_params'],
+            {'deviceId': 'dev1', 'locationId': 1, 'deviceType': 2, 'modelId': 7,
+             'startDate': '2026-12-21T00:00:00Z', 'goalId': 3, 'userId': 9,
+             'proxyId': 'proxy1', 'authToken': True},
+        )
+        self.assertEqual(kwargs['ep_json'], {'properties': properties})
+        self.assertEqual(kwargs['ep_headers'], {'ACTIVATION_KEY': 'act-key'})
 
     def test_get_devices(self):
         self.mock_adapter.get.return_value = 'devices-result'
@@ -101,7 +130,7 @@ class TestDevices(unittest.TestCase):
             device_id='dev1', location_id=1, spaces=spaces_data
         )
         args, kwargs = self.mock_adapter.put.call_args
-        self.assertEqual(kwargs['ep_json'], json.dumps({'spaces': spaces_data}))
+        self.assertEqual(kwargs['ep_json'], {'spaces': spaces_data})
         self.assertEqual(result, 'update-result')
 
     def test_delete_device(self):
@@ -165,15 +194,16 @@ class TestDevices(unittest.TestCase):
 
     def test_set_device_properties(self):
         properties_data = [{'name': 'prop1', 'value': 'value1'}]
-        self.mock_adapter.put.return_value = 'set-properties-result'
+        self.mock_adapter.post.return_value = 'set-properties-result'
         result = self.dev.set_device_properties(
             device_id='dev1', location_id=1, properties=properties_data
         )
-        self.mock_adapter.put.assert_called_once()
-        args, kwargs = self.mock_adapter.put.call_args
+        self.mock_adapter.post.assert_called_once()
+        self.mock_adapter.put.assert_not_called()
+        args, kwargs = self.mock_adapter.post.call_args
         self.assertEqual(args[0], '/cloud/json/devices/dev1/properties')
-        self.assertEqual(kwargs['ep_params']['locationId'], 1)
-        self.assertEqual(kwargs['ep_json'], json.dumps({'properties': properties_data}))
+        self.assertEqual(kwargs['ep_params'], {'locationId': 1})
+        self.assertEqual(kwargs['ep_json'], {'property': properties_data})
         self.assertEqual(result, 'set-properties-result')
 
     def test_delete_device_property(self):
@@ -216,34 +246,33 @@ class TestDevices(unittest.TestCase):
         self.assertEqual(kwargs['ep_params']['spaceId'], 2)
         self.assertEqual(result, 'unlink-space-result')
 
-    def test_get_firmware_update_jobs(self):
-        self.mock_adapter.get.return_value = 'firmware-jobs-result'
-        result = self.dev.get_firmware_update_jobs(device_id='dev1', location_id=1)
-        self.mock_adapter.get.assert_called_once()
-        args, kwargs = self.mock_adapter.get.call_args
-        self.assertEqual(args[0], '/cloud/json/devices/dev1/firmware')
-        self.assertEqual(kwargs['ep_params']['locationId'], 1)
-        self.assertEqual(result, 'firmware-jobs-result')
-
     def test_set_firmware_update_status(self):
         self.mock_adapter.put.return_value = 'firmware-status-result'
         result = self.dev.set_firmware_update_status(
-            device_id='dev1', location_id=1, status=1, job_id=123
+            device_id='dev1', location_id=1, status=2
         )
         self.mock_adapter.put.assert_called_once()
         args, kwargs = self.mock_adapter.put.call_args
-        self.assertEqual(args[0], '/cloud/json/devices/dev1/firmware')
-        self.assertEqual(kwargs['ep_params']['locationId'], 1)
-        self.assertEqual(kwargs['ep_params']['status'], 1)
-        self.assertEqual(kwargs['ep_params']['jobId'], 123)
+        self.assertEqual(args[0], '/cloud/json/fwupdate')
+        self.assertEqual(
+            kwargs['ep_params'], {'locationId': 1, 'deviceId': 'dev1', 'status': 2}
+        )
         self.assertEqual(result, 'firmware-status-result')
 
-    def test_set_firmware_update_status_no_job_id(self):
-        self.mock_adapter.put.return_value = 'firmware-status-result'
-        result = self.dev.set_firmware_update_status(device_id='dev1', location_id=1, status=1)
+    def test_set_firmware_update_status_scheduled(self):
+        self.mock_adapter.put.return_value = {'resultCode': 0}
+        self.dev.set_firmware_update_status(
+            device_id='dev1', location_id=123, status=2, index='0',
+            start_date='2026-12-09',
+        )
         args, kwargs = self.mock_adapter.put.call_args
-        self.assertNotIn('jobId', kwargs['ep_params'])
-        self.assertEqual(result, 'firmware-status-result')
+        self.assertEqual(args[0], '/cloud/json/fwupdate')
+        self.assertEqual(
+            kwargs['ep_params'],
+            {'locationId': 123, 'deviceId': 'dev1', 'status': 2, 'index': '0',
+             'startDate': '2026-12-09'},
+        )
+        self.assertNotIn('userId', kwargs['ep_params'])
 
     def test_get_device_logs(self):
         self.mock_adapter.get.return_value = 'logs-result'
@@ -277,7 +306,7 @@ class TestDevices(unittest.TestCase):
         args, kwargs = self.mock_adapter.post.call_args
         self.assertEqual(args[0], '/cloud/json/devices/dev1/sensitivityMap')
         self.assertEqual(kwargs['ep_params']['locationId'], 1)
-        self.assertEqual(kwargs['ep_json'], json.dumps({'sensitivityMap': 'map_data'}))
+        self.assertEqual(kwargs['ep_json'], {'sensitivityMap': 'map_data'})
         self.assertEqual(result, 'upload-map-result')
 
     def test_delete_sensitivity_map(self):
@@ -303,7 +332,8 @@ class TestDevices(unittest.TestCase):
         args, kwargs = self.mock_adapter.post.call_args
         self.assertEqual(args[0], '/cloud/json/devices/dev1/voip')
         self.assertEqual(kwargs['ep_params']['locationId'], 1)
-        body_dict = json.loads(kwargs['ep_json'])
+        body_dict = kwargs['ep_json']
+        self.assertIsInstance(body_dict, dict)
         self.assertEqual(body_dict['account'], 'account@example.com')
         self.assertEqual(body_dict['password'], 'password')
         self.assertEqual(body_dict['server'], 'server.example.com')
@@ -316,7 +346,8 @@ class TestDevices(unittest.TestCase):
             device_id='dev1', location_id=1, voip_account='account@example.com', voip_password='password'
         )
         args, kwargs = self.mock_adapter.post.call_args
-        body_dict = json.loads(kwargs['ep_json'])
+        body_dict = kwargs['ep_json']
+        self.assertIsInstance(body_dict, dict)
         self.assertEqual(body_dict['account'], 'account@example.com')
         self.assertEqual(body_dict['password'], 'password')
         self.assertNotIn('server', body_dict)
@@ -341,7 +372,8 @@ class TestDevices(unittest.TestCase):
         args, kwargs = self.mock_adapter.put.call_args
         self.assertEqual(args[0], '/cloud/json/devices/dev1/voipCall')
         self.assertEqual(kwargs['ep_params']['locationId'], 1)
-        body_dict = json.loads(kwargs['ep_json'])
+        body_dict = kwargs['ep_json']
+        self.assertIsInstance(body_dict, dict)
         self.assertEqual(body_dict['callee'], '+1234567890')
         self.assertEqual(body_dict['type'], 'audio')
         self.assertEqual(result, 'voip-call-result')
@@ -350,7 +382,8 @@ class TestDevices(unittest.TestCase):
         self.mock_adapter.put.return_value = 'voip-call-result'
         result = self.dev.make_device_voip_call(device_id='dev1', location_id=1, callee='+1234567890')
         args, kwargs = self.mock_adapter.put.call_args
-        body_dict = json.loads(kwargs['ep_json'])
+        body_dict = kwargs['ep_json']
+        self.assertIsInstance(body_dict, dict)
         self.assertEqual(body_dict['callee'], '+1234567890')
         self.assertNotIn('type', body_dict)
         self.assertEqual(result, 'voip-call-result')
@@ -469,18 +502,3 @@ class TestDevices(unittest.TestCase):
             {'locationId': 123, 'deviceId': 'dev1', 'index': '0', 'firmware': '1.2'},
         )
 
-    def test_set_firmware_update_status_v2(self):
-        self.mock_adapter.put.return_value = {'resultCode': 0}
-        result = self.dev.set_firmware_update_status_v2(
-            device_id='dev1', status=2, location_id=123, start_date='2026-12-09'
-        )
-        self.mock_adapter.put.assert_called_once()
-        args, kwargs = self.mock_adapter.put.call_args
-        self.assertEqual(args[0], '/cloud/json/fwupdate')
-        self.assertEqual(
-            kwargs['ep_params'],
-            {'locationId': 123, 'deviceId': 'dev1', 'status': 2,
-             'startDate': '2026-12-09'},
-        )
-        self.assertNotIn('userId', kwargs['ep_params'])
-        self.assertEqual(result, {'resultCode': 0})
