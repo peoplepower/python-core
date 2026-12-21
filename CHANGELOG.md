@@ -5,6 +5,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Request bodies that were JSON-encoded twice, so the server received a quoted
+  string instead of an object: Locations `create_location`, `update_location`,
+  `post_location_event`, `add_location_users`, `put_narrative`, `put_state`,
+  `put_time_state`, and `add_location_presence`; DeviceMeasurements
+  `send_device_command`; BotStore `send_data_stream_message`; BotDeveloper
+  `set_message_topics`. A new test fails if any API method passes
+  `json.dumps(...)` as `ep_json`
+
 ## [1.0.5] - 2026-12-21
 
 ### Added

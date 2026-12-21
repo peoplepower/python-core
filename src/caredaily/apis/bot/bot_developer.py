@@ -5,7 +5,6 @@
 # ]
 # ///
 
-import json
 from typing import Dict, List
 
 from ..api import API
@@ -354,7 +353,7 @@ class BotDeveloper(API):
         params = {"bundle": bundle}
         return self.adapter.put(
             "/espapi/cloud/developer/messageTopics",
-            ep_json=json.dumps(topics),
+            ep_json=topics,
             ep_params=params,
         )
 

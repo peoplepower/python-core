@@ -5,7 +5,6 @@
 # ]
 # ///
 
-import json
 from typing import Dict, List, Optional
 
 from ...models import (
@@ -49,7 +48,7 @@ class Locations(API):
         """
         result: Result = self.adapter.post(
             "/cloud/json/location",
-            ep_json=json.dumps(data),
+            ep_json=data,
         )
         return result
 
@@ -78,7 +77,7 @@ class Locations(API):
             headers = self.adapter._get_headers(analytic_key, APIKeyType.ANALYTIC)
         result: Result = self.adapter.put(
             f"/cloud/json/location/{location_id}",
-            ep_json=json.dumps(data),
+            ep_json=data,
             ep_headers=headers,
         )
         return result
@@ -180,7 +179,7 @@ class Locations(API):
         """
         result: Result = self.adapter.post(
             f"/cloud/json/location/{location_id}/events",
-            ep_json=json.dumps(event),
+            ep_json=event,
         )
         return result
 
@@ -345,7 +344,7 @@ class Locations(API):
         data = {"users": users}
         result: Result = self.adapter.post(
             f"/cloud/json/location/{location_id}/users",
-            ep_json=json.dumps(data),
+            ep_json=data,
         )
         return result
 
@@ -761,7 +760,7 @@ class Locations(API):
             headers = self.adapter._get_headers(analytic_key, APIKeyType.ANALYTIC)
         result: Result = self.adapter.put(
             f"/cloud/json/locations/{location_id}/narratives",
-            ep_json=json.dumps(narrative),
+            ep_json=narrative,
             ep_params=params,
             ep_headers=headers,
         )
@@ -1078,7 +1077,7 @@ class Locations(API):
         params = {k: v for k, v in params.items() if v is not None}
         result: Result = self.adapter.put(
             f"/cloud/json/locations/{location_id}/state",
-            ep_json=json.dumps(state),
+            ep_json=state,
             ep_params=params,
         )
         return result
@@ -1177,7 +1176,7 @@ class Locations(API):
         params = {k: v for k, v in params.items() if v is not None}
         result: Result = self.adapter.put(
             f"/cloud/json/locations/{location_id}/timeStates",
-            ep_json=json.dumps(state),
+            ep_json=state,
             ep_params=params,
         )
         return result
@@ -1291,6 +1290,6 @@ class Locations(API):
         """
         result: Result = self.adapter.post(
             f"/cloud/json/location/{location_id}/presence",
-            ep_json=json.dumps(presence_data),
+            ep_json=presence_data,
         )
         return result
