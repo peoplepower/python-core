@@ -18,6 +18,9 @@ class TestDeviceMeasurements(unittest.TestCase):
         self.mock_adapter.put.return_value = 'command-result'
         result = self.dm.send_device_command(device_id='dev1', location_id=1, command={'cmd': 1})
         self.mock_adapter.put.assert_called_once()
+        args, kwargs = self.mock_adapter.put.call_args
+        self.assertEqual(args[0], '/cloud/json/devices/dev1/parameters')
+        self.assertEqual(kwargs['ep_json'], {'cmd': 1})
         self.assertEqual(result, 'command-result')
 
     def test_device_readings_history(self):

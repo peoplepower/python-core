@@ -1,6 +1,5 @@
 import unittest
 from unittest.mock import MagicMock
-import json
 
 from caredaily.apis.bot import BotDeveloper
 
@@ -111,7 +110,7 @@ class TestBotDeveloper(unittest.TestCase):
         self.mock_adapter.put.assert_called_once()
         args, kwargs = self.mock_adapter.put.call_args
         self.assertEqual(kwargs['ep_params']['bundle'], 'bundle')
-        self.assertEqual(kwargs['ep_json'], json.dumps(topics))
+        self.assertEqual(kwargs['ep_json'], topics)
         self.assertEqual(result, {'status': 'ok'})
 
     def test_get_execution_history(self):

@@ -215,7 +215,7 @@ class TestBotStore(unittest.TestCase):
         self.assertEqual(kwargs['ep_params']['address'], 'address123')
         self.assertEqual(kwargs['ep_params']['locationId'], 456)
         self.assertEqual(kwargs['ep_params']['organizationId'], 789)
-        self.assertEqual(kwargs['ep_json'], json.dumps(data))
+        self.assertEqual(kwargs['ep_json'], data)
         self.assertEqual(result, {'status': 'sent'})
 
     def test_send_data_stream_message_minimal(self):

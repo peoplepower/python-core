@@ -5,7 +5,6 @@
 # ]
 # ///
 
-import json
 from typing import Dict, List
 
 from ...models import (
@@ -81,7 +80,7 @@ class DeviceMeasurements(API):
         params = {k: v for k, v in params.items() if v is not None}
         return self.adapter.put(
             f"/cloud/json/devices/{device_id}/parameters",
-            ep_json=json.dumps(command),
+            ep_json=command,
             ep_params=params,
         )
 

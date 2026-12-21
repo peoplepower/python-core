@@ -352,7 +352,7 @@ class BotStore(API):
         params = {k: v for k, v in params.items() if v is not None}
         return self.adapter.post(
             "/espapi/cloud/appstore/stream",
-            ep_json=json.dumps(data),
+            ep_json=data,
             ep_params=params,
         )
 
