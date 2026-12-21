@@ -31,11 +31,28 @@ class TestSystemAndUserProperties(unittest.TestCase):
         self.assertEqual(result, 'set-user-property-result')
 
     def test_set_user_properties(self):
-        properties = {'prop1': 'value1', 'prop2': 'value2'}
-        self.mock_adapter.put.return_value = 'set-user-properties-result'
+        properties = {'prop1': 'value1', 'prop2': 2}
+        self.mock_adapter.post.return_value = 'set-user-properties-result'
         result = self.sup.set_user_properties(properties=properties)
-        self.mock_adapter.put.assert_called_once()
+        self.mock_adapter.post.assert_called_once()
+        self.mock_adapter.put.assert_not_called()
+        args, kwargs = self.mock_adapter.post.call_args
+        self.assertEqual(args[0], '/cloud/json/userProperties')
+        self.assertIsNone(kwargs['ep_params'])
+        self.assertEqual(
+            kwargs['ep_json'],
+            {'property': [{'name': 'prop1', 'value': 'value1'},
+                          {'name': 'prop2', 'value': '2'}]},
+        )
         self.assertEqual(result, 'set-user-properties-result')
+
+    def test_set_user_properties_list_for_another_user(self):
+        properties = [{'name': 'prop1', 'value': 'value1', 'displayType': 1}]
+        self.sup.set_user_properties(properties=properties, user_id=123)
+        args, kwargs = self.mock_adapter.post.call_args
+        self.assertEqual(args[0], '/cloud/json/userProperties')
+        self.assertEqual(kwargs['ep_params'], {'userId': 123})
+        self.assertEqual(kwargs['ep_json'], {'property': properties})
 
     def test_get_user_property(self):
         """Test Case ID: TC-SystemAndUserProperties-001
@@ -61,28 +78,3 @@ class TestSystemAndUserProperties(unittest.TestCase):
         self.assertEqual(kwargs['ep_params']['userId'], 123)
         self.assertEqual(result, 'property-value')
 
-    def test_post_user_properties(self):
-        """Test Case ID: TC-SystemAndUserProperties-003
-        Title: Create User Properties via POST
-        Priority: P1
-        """
-        properties = {'prop1': 'value1', 'prop2': 'value2'}
-        self.mock_adapter.post.return_value = {'resultCode': 0}
-        result = self.sup.post_user_properties(properties=properties)
-        self.mock_adapter.post.assert_called_once()
-        args, kwargs = self.mock_adapter.post.call_args
-        self.assertEqual(args[0], '/cloud/json/userProperties')
-        self.assertIn('property', kwargs['ep_json'])
-        self.assertEqual(result, {'resultCode': 0})
-
-    def test_post_user_properties_with_user_id(self):
-        """Test Case ID: TC-SystemAndUserProperties-004
-        Title: Create User Properties with User ID
-        Priority: P2
-        """
-        properties = {'prop1': 'value1'}
-        self.mock_adapter.post.return_value = {'resultCode': 0}
-        result = self.sup.post_user_properties(properties=properties, user_id=123)
-        args, kwargs = self.mock_adapter.post.call_args
-        self.assertEqual(kwargs['ep_params']['userId'], 123)
-        self.assertEqual(result, {'resultCode': 0})

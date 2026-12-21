@@ -5,6 +5,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- SystemAndUserProperties: `set_user_properties` now sends `POST`, the only
+  verb the server maps for `/cloud/json/userProperties` (it sent `PUT`). A list
+  of property objects is now wrapped as `{"property": [...]}`, which is what the
+  server reads; it was sent as a bare list (breaking for callers who relied on
+  passing the wrapped body themselves)
+
+### Removed
+- SystemAndUserProperties: `post_user_properties`, a duplicate of
+  `set_user_properties` that linked to an operation the spec does not have
+  (breaking)
+
 ## [1.0.5] - 2026-12-21
 
 ### Added

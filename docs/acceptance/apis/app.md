@@ -115,7 +115,7 @@
 | Get Property | GET | /espapi/cloud/json/systemProperty/{propertyName} | propertyName | Property value | get_property | To Review |
 | Get User Properties | GET | /espapi/cloud/json/userProperty/{name} | name, userId | Property value | get_user_properties | To Review |
 | Set User Property | PUT | /espapi/cloud/json/userProperty/{name} | name, value, userId | JSON result | set_user_property | To Review |
-| Set User Properties | PUT | /espapi/cloud/json/userProperties | properties | JSON result | set_user_properties | To Review |
+| Set User Properties | POST | /espapi/cloud/json/userProperties | userId, property | JSON result | set_user_properties | To Review |
 | Upload Device File | POST | /espapi/cloud/json/files | file info | JSON result | upload_file | To Review |
 | Upload Device File Fragment | POST | /espapi/cloud/json/files/{fileId} | fileId, proxyId, thumbnail, incomplete, index | JSON result | upload_a_binary_files_parts_or_thumbnail | To Review |
 | Get Device Files | GET | /espapi/cloud/json/files | locationId, type, owners, ownerId, deviceId, deviceDescription, startDate, endDate | Files | get_files | To Review |
