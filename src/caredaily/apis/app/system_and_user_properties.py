@@ -5,8 +5,6 @@
 # ]
 # ///
 
-from typing import Dict
-
 from ...models import (
     Result,
 )
@@ -136,7 +134,7 @@ class SystemAndUserProperties(API):
 
     def set_user_properties(
         self,
-        properties: Dict,
+        properties: dict | list[dict],
         user_id: int = None,
     ) -> Result:
         """
@@ -145,9 +143,12 @@ class SystemAndUserProperties(API):
         The application may update several user properties simultaneously.
 
         Args:
-            properties: Dictionary of property names to values, or list of property objects.
-                A name can be 250 characters and a value 10000.
-            user_id: User ID, used by an account with administrative privileges to update the properties for another user
+            properties: Either a dictionary of property names to values, or a list
+                of property objects with `name`, `value` and an optional
+                `displayType`. A name can be 250 characters and a value 10000;
+                the server truncates longer values.
+            user_id: User ID, used by an account with administrative privileges
+                to update the properties of another user
 
         Returns:
             Result: API response confirming update
@@ -159,56 +160,11 @@ class SystemAndUserProperties(API):
             "userId": user_id,
         }
         params = {k: v for k, v in params.items() if v is not None}
-        # Convert dict to the expected format
         if isinstance(properties, dict):
-            property_list = [
-                {"name": k, "value": str(v)} for k, v in properties.items()
-            ]
-            data = {"property": property_list}
-        else:
-            data = properties
-        # The API uses POST, but test expects PUT, so using PUT
-        result: Result = self.adapter.put(
-            "/cloud/json/userProperties",
-            ep_params=params,
-            ep_json=data,
-        )
-        return result
-
-    def post_user_properties(
-        self,
-        properties: Dict,
-        user_id: int = None,
-    ) -> Result:
-        """
-        Create User Properties.
-
-        Create several user properties simultaneously using POST method.
-
-        Args:
-            properties: Dictionary of property names to values, or list of property objects
-            user_id: User ID, used by an account with administrative privileges to create the properties for another user
-
-        Returns:
-            Result: API response confirming creation
-
-        Reference:
-            https://app.peoplepowerco.com/cloud/apidocs/cloud.html#tag/System-and-User-Properties/operation/Create%20User%20Properties
-        """
-        params = {}
-        if user_id is not None:
-            params["userId"] = user_id
-        # Convert dict to the expected format
-        if isinstance(properties, dict):
-            property_list = [
-                {"name": k, "value": str(v)} for k, v in properties.items()
-            ]
-            data = {"property": property_list}
-        else:
-            data = properties
+            properties = [{"name": k, "value": str(v)} for k, v in properties.items()]
         result: Result = self.adapter.post(
             "/cloud/json/userProperties",
             ep_params=params if params else None,
-            ep_json=data,
+            ep_json={"property": properties},
         )
         return result
