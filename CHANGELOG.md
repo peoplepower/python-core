@@ -5,27 +5,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Changed
-- SystemAndUserProperties: `set_user_properties` now sends `POST`, the only
-  verb the server maps for `/cloud/json/userProperties` (it sent `PUT`). A list
-  of property objects is now wrapped as `{"property": [...]}`, which is what the
-  server reads; it was sent as a bare list (breaking for callers who relied on
-  passing the wrapped body themselves)
-
-### Removed
-- SystemAndUserProperties: `post_user_properties`, a duplicate of
-  `set_user_properties` that linked to an operation the spec does not have
-  (breaking)
-
-### Fixed
-- Request bodies that were JSON-encoded twice, so the server received a quoted
-  string instead of an object: Locations `create_location`, `update_location`,
-  `post_location_event`, `add_location_users`, `put_narrative`, `put_state`,
-  `put_time_state`, and `add_location_presence`; DeviceMeasurements
-  `send_device_command`; BotStore `send_data_stream_message`; BotDeveloper
-  `set_message_topics`. A new test fails if any API method passes
-  `json.dumps(...)` as `ep_json`
-
 ## [1.0.5] - 2026-12-21
 
 ### Added
@@ -70,12 +49,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Devices: `set_firmware_update_status` now calls `PUT /cloud/json/fwupdate` with
   `device_id` in the query string, and takes `index` and `start_date`; `job_id`
   is removed, since the spec has no such parameter (breaking)
-
-### Fixed
-- Devices: `update_device` (spaces), `upload_sensitivity_map`,
-  `register_device_voip_account`, and `make_device_voip_call` sent their JSON
-  body encoded twice, so the server received a quoted string instead of an
-  object
+- SystemAndUserProperties: `set_user_properties` now sends `POST`, the only
+  verb the server maps for `/cloud/json/userProperties` (it sent `PUT`). A list
+  of property objects is now wrapped as `{"property": [...]}`, which is what the
+  server reads; it was sent as a bare list (breaking for callers who relied on
+  passing the wrapped body themselves)
 
 ### Removed
 - UserCommunication: `get_feedback_by_search`
@@ -89,6 +67,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `set_firmware_update_status_v2`; use the methods without `_v2` (breaking)
 - Devices: `get_firmware_update_jobs` (`GET /cloud/json/devices/{deviceId}/firmware`,
   not in the spec); use `get_firmware_jobs` (breaking)
+- SystemAndUserProperties: `post_user_properties`, a duplicate of
+  `set_user_properties` that linked to an operation the spec does not have
+  (breaking)
+
+### Fixed
+- Devices: `update_device` (spaces), `upload_sensitivity_map`,
+  `register_device_voip_account`, and `make_device_voip_call` sent their JSON
+  body encoded twice, so the server received a quoted string instead of an
+  object
+- Request bodies that were JSON-encoded twice, so the server received a quoted
+  string instead of an object: Locations `create_location`, `update_location`,
+  `post_location_event`, `add_location_users`, `put_narrative`, `put_state`,
+  `put_time_state`, and `add_location_presence`; DeviceMeasurements
+  `send_device_command`; BotStore `send_data_stream_message`; BotDeveloper
+  `set_message_topics`. A new test fails if any API method passes
+  `json.dumps(...)` as `ep_json`
 
 ## [1.0.4] - 2026-12-08
 
