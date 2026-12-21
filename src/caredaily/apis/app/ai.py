@@ -17,8 +17,10 @@ class AI(API):
     """
     AI API for user-facing OpenAI requests proxied through the CareDaily cloud.
 
-    Note: the v61 API spec documents these endpoints under /clouse/json/...,
-    which is assumed to be a typo for /cloud/json/....
+    Note: the API spec (v61 through v68) documents these endpoints under
+    /clouse/json/..., a typo for /cloud/json/.... Checked against the server on
+    2026-12-21: /cloud/json/openai and /cloud/json/openaiToken are served, and
+    the /clouse/ paths are not.
 
     Reference:
         https://app.peoplepowerco.com/cloud/apidocs/cloud.html
@@ -35,7 +37,8 @@ class AI(API):
 
         Args:
             location_id: Location ID (required)
-            openai_path: OpenAI API path identifier (required)
+            openai_path: OpenAI API path (required): 0 for /v1/chat/completions,
+                1 for /v1/responses
             request_data: OpenAI request data containing the 'answer' object with
                           model, input, messages and temperature
             openai_organization: An organization which will be used (charged) for
@@ -45,7 +48,7 @@ class AI(API):
             Result: API response with the OpenAI answer
 
         Reference:
-            https://app.peoplepowerco.com/cloud/apidocs/cloud.html#tag/AI/operation/Send%20a%20request%20to%20OpenAI
+            https://app.peoplepowerco.com/cloud/apidocs/cloud.html#tag/Location-Events/operation/Send%20a%20request%20to%20OpenAI
         """
         params = {
             "locationId": location_id,
@@ -70,13 +73,13 @@ class AI(API):
 
         Args:
             location_id: Location ID (required)
-            expiry: Token expiry (required)
+            expiry: Token expiry in seconds (required)
 
         Returns:
             Result: API response with the OpenAI client token
 
         Reference:
-            https://app.peoplepowerco.com/cloud/apidocs/cloud.html#tag/AI/operation/Get%20OpenAI%20client%20token
+            https://app.peoplepowerco.com/cloud/apidocs/cloud.html#tag/Location-Events/operation/Get%20OpenAI%20client%20token
         """
         params = {
             "locationId": location_id,

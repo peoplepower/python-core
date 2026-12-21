@@ -1,7 +1,7 @@
 openapi: 3.1.1
 info:
   title: 'IoT Software Suite: Admin API'
-  version: '67'
+  version: '68'
   description: |-
     Care Daily offers a full Command Center to engage your customers and manage IoT services, and access to social engagement layers.
 
@@ -109,6 +109,16 @@ paths:
         - name: name
           in: query
           description: Search field - First characters of organization name
+          schema:
+            type: string
+        - name: adminId
+          in: query
+          description: Get result as called by this admin user
+          schema:
+            type: string
+        - name: staffId
+          in: query
+          description: Get result as called by this staff user
           schema:
             type: string
       responses:
@@ -1850,6 +1860,93 @@ paths:
         The `Content-Type` header must be `text/plain`.
         
         The LZ4 compressed template text size must not exceed 60,000 bytes.
+      tags:
+        - Notifications
+      security:
+        - adminApiKey: []
+      parameters:
+        - name: name
+          in: query
+          description: Template name with a relative path like `bots/report.vm`
+          required: true
+          schema:
+            type: string
+        - name: brand
+          in: query
+          description: Template brand
+          required: true
+          schema:
+            type: string
+        - name: lang
+          in: query
+          description: Template language
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  resultCode:
+                    type: integer
+              example:
+                resultCode: 0
+
+    get:
+      summary: Get Notification Templates
+      operationId: Get Notification Templates
+      description: |-
+        Get the list of all uploaded notification templates without content.
+        Available only for admins with system configuration access.
+      tags:
+        - Notifications
+      security:
+        - adminApiKey: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  resultCode:
+                    type: integer
+                  templates:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        brand:
+                          type: string
+                          description: Template brand
+                        lang:
+                          type: string
+                          description: Template language
+                        name:
+                          type: string
+                          description: Template name with a relative path
+                        originalSize:
+                          type: integer
+                          description: Content size
+              example:
+                resultCode: 0
+                templates:
+                  - brand: default
+                    lang: en
+                    name: bots/report.vm
+                    originalSize: 1234
+
+    delete:
+      summary: Delete Notification Template
+      operationId: Delete Notification Template
+      description: |-
+        Delete an uploaded notification template.
+        Available only for admins with system configuration access.
       tags:
         - Notifications
       security:
@@ -7134,6 +7231,7 @@ tags:
       |:---:|:---------|
       |  0  | default  |
       |  1  | highlight |
+      |  2  | location groups |
 
   - name: EHR
     description: Care Daily can integrate with partners to receive ADT and medical infomation over HL7 and FHIR protocols.

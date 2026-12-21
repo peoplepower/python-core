@@ -2,7 +2,7 @@
 
 | Endpoint Name | HTTP Method | Path | Parameters (Query/Body) | Response (Sample) | Implementing Method | Status |
 |---|---|---|---|---|---|---|
-| Get Organizations | GET | /espapi/admin/json/organizations | organizationId, domainName, name | Organizations list | get_organizations | To Review |
+| Get Organizations | GET | /espapi/admin/json/organizations | organizationId, domainName, name, adminId, staffId | Organizations list | get_organizations | To Review |
 | Delete Organization | DELETE | /espapi/admin/json/organizations | organizationId | JSON result | delete_organization | To Review |
 | Create Organization | POST | /espapi/admin/json/organizations | organization info | JSON result | create_organization | To Review |
 | Edit Organization | PUT | /espapi/admin/json/organizations | organizationId, organization info | JSON result | edit_organization | To Review |

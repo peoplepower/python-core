@@ -315,14 +315,17 @@ class Authentication(API):
         """
         Get a private signature key for request signing.
 
-        Since API v61 this endpoint is authenticated with the user API key.
+        Since API v61 this endpoint is authenticated with the user API key. Since
+        v68 that key can belong to an end user, administrator, service or staff user.
 
         Args:
             app_name: Application name
             end_user: Request a key for the end-user 1st step signature login
 
         Returns:
-            Result: API response with private key
+            Result: API response with the private key. `step2` is true if the key
+            is for administrator, service or staff login on the 2nd step. The
+            older `admin` field is a deprecated alias of `step2`.
 
         Reference:
             https://app.peoplepowerco.com/cloud/apidocs/cloud.html#tag/Authentication/operation/Get%20Signature%20Private%20Key
@@ -348,7 +351,8 @@ class Authentication(API):
         """
         Upload a public key for request signature verification.
 
-        Since API v61 this endpoint is authenticated with the user API key.
+        Since API v61 this endpoint is authenticated with the user API key. Since
+        v68 that key can belong to an end user, administrator, service or staff user.
 
         Args:
             app_name: Application name
@@ -356,7 +360,9 @@ class Authentication(API):
             end_user: Register the key for the end-user 1st step signature login
 
         Returns:
-            Result: API response confirming upload
+            Result: API response confirming upload. `step2` is true if the key is
+            for administrator, service or staff login on the 2nd step. The older
+            `admin` field is a deprecated alias of `step2`.
 
         Reference:
             https://app.peoplepowerco.com/cloud/apidocs/cloud.html#tag/Authentication/operation/Put%20Signature%20Public%20Key

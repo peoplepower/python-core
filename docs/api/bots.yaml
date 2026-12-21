@@ -1,7 +1,7 @@
 openapi: 3.1.1
 info:
   title: 'IoT Software Suite: Bot API'
-  version: '67'
+  version: '68'
   description: |-
     The Bot Server is a real-time data analytics framework that allows software developers to create new bots,
     features, and services on top of any Internet-connected product.
@@ -5163,6 +5163,7 @@ paths:
               lang: en
               template: comment.vm
               userId: 123
+              address: ticket_created
               ticket:
                 type: 4
                 priority: 2
@@ -5194,6 +5195,11 @@ paths:
                 voipCall:
                   type: boolean
                   description: Add a link to initiate a VoIP call from VoIP capable devices
+                address:
+                  type: string
+                  description: |-
+                    If set, the bot is triggered with this data stream address after the ticket creation.
+                    The data stream feed contains the created Zendesk ticket ID in the `zenDeskTicket` field.
                 ticket:
                   type: object
                   description: Support ticket
@@ -5223,6 +5229,71 @@ paths:
                             properties:
                               name:
                                 type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  resultCode:
+                    type: integer
+              example:
+                resultCode: 0
+
+    put:
+      summary: Add Ticket Comment
+      operationId: Add Ticket Comment
+      description: |-
+        Add a comment to an existing Zendesk ticket.
+
+        The comment and data fields are evaluated to the ticket comment by the `ticket/comment.vm` template of the brand and the language.
+
+        The request is executed asynchronously.
+      tags:
+        - Bot Notification APIs
+      security:
+        - botApiKey: []
+      requestBody:
+        content:
+          application/json:
+            example:
+              brand: default
+              lang: en
+              ticket:
+                ticketId: 12345
+                comment: >-
+                  The user has been located.
+                data:
+                  device_latitude: "50.123456"
+                  device_longitude: "4.654321"
+            schema:
+              type: object
+              properties:
+                brand:
+                  type: string
+                  description: The brand field is used to locate a corresponding Zendesk project/site and the comment template.
+                lang:
+                  type: string
+                  description: The lang field is used to choose the corresponding comment template.
+                ticket:
+                  type: object
+                  description: Ticket comment
+                  required:
+                    - ticketId
+                    - comment
+                  properties:
+                    ticketId:
+                      type: integer
+                      description: Existing Zendesk ticket ID
+                    comment:
+                      type: string
+                    data:
+                      type: object
+                      additionalProperties:
+                        type: string
+                      description: Key/value string map
       responses:
         '200':
           description: OK

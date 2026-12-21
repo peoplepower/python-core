@@ -5,7 +5,7 @@ description: Every API class by subpackage (app / admin / bot), the factory that
 resource: peoplepower/python-core:src/caredaily/apis
 tags: [python-core, apis, reference]
 status: draft
-generated: { by: claude_code/claude-opus-5-5, at: 2026-12-08T00:00:00Z }
+generated: { by: claude_code/claude-opus-5-5, at: 2026-12-21T00:00:00Z }
 stale_after: 2027-03-11T00:00:00Z
 sources:
   - id: apis-init
@@ -38,6 +38,11 @@ Spec v67 (SDK 1.0.4) added no classes. Event subscriptions
 (`/cloud/json/eventSubscriptions`) live on `UserCommunication`. Admin staff
 (`/admin/json/organizations/{organizationId}/staff`), `add_brand` and
 `upload_notification_template` live on admin `Organizations`.
+
+Spec v68 (SDK 1.0.5) added no classes. `get_feedback` replaced the removed
+feedback search and voting methods on `UserCommunication`. The notification
+template list and delete methods live on admin `Organizations`, and
+`add_ticket_comment` lives on bot `Analytic` next to `submit_ticket`.
 
 [App APIs](bundle://developer-knowledge/apis/cloud-api.md) migrated from legacy `/espapi/cloud/json/` to `/cloud/json/` on
 2026-07-07 — the espapi route cannot validate EdDSA JWT API keys

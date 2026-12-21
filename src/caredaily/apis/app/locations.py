@@ -409,61 +409,7 @@ class Locations(API):
         self,
         location_id: int,
         sub_location_id: int,
-    ):
-        """
-        Add a sub-location to a parent location.
-
-        Args:
-            location_id: Parent location ID
-            sub_location_id: Sub-location ID to add
-
-        Returns:
-            Result: API response confirming addition
-
-        Reference:
-            https://app.peoplepowerco.com/cloud/apidocs/cloud.html#add-sub-location
-        """
-        params = {
-            "subLocationId": sub_location_id,
-        }
-        result: Result = self.adapter.post(
-            f"/cloud/json/location/{location_id}/subLocations",
-            ep_params=params,
-        )
-        return result
-
-    def delete_sub_location(
-        self,
-        location_id: int,
-        sub_location_id: int,
-    ):
-        """
-        Remove a sub-location from a parent location.
-
-        Args:
-            location_id: Parent location ID
-            sub_location_id: Sub-location ID to remove
-
-        Returns:
-            Result: API response confirming removal
-
-        Reference:
-            https://app.peoplepowerco.com/cloud/apidocs/cloud.html#delete-sub-location
-        """
-        params = {
-            "subLocationId": sub_location_id,
-        }
-        result: Result = self.adapter.delete(
-            f"/cloud/json/location/{location_id}/subLocations",
-            ep_params=params,
-        )
-        return result
-
-    def add_sub_location_v2(
-        self,
-        location_id: int,
-        sub_location_id: int,
-        start_date: Optional[str] = None,
+        start_date: str = None,
     ) -> Result:
         """
         Add Sub-Location.
@@ -472,8 +418,8 @@ class Locations(API):
         A sub-location must have `subType > 0`.
 
         Args:
-            location_id: Location ID (required)
-            sub_location_id: Sub-Location ID (required)
+            location_id: Parent location ID (required)
+            sub_location_id: Sub-location ID (required)
             start_date: Assignment start date
 
         Returns:
@@ -484,39 +430,85 @@ class Locations(API):
         """
         params = {
             "subLocationId": sub_location_id,
+            "startDate": start_date,
         }
-        if start_date is not None:
-            params["startDate"] = start_date
+        params = {k: v for k, v in params.items() if v is not None}
         result: Result = self.adapter.put(
             f"/cloud/json/location/{location_id}/subs",
             ep_params=params,
         )
         return result
 
-    def delete_sub_location_v2(
+    def delete_sub_location(
         self,
         location_id: int,
         sub_location_id: int,
+        end_date: str = None,
     ) -> Result:
         """
         Delete Sub-Location.
 
-        Remove a sub-location from a parent location.
+        An administrator of a location can end a sub-location's association with
+        this location.
 
         Args:
-            location_id: Location ID (required)
-            sub_location_id: Sub-Location ID (required)
+            location_id: Parent location ID (required)
+            sub_location_id: Sub-location ID (required)
+            end_date: Assignment end date
 
         Returns:
-            Result: API response confirming deletion
+            Result: API response confirming removal
 
         Reference:
             https://app.peoplepowerco.com/cloud/apidocs/cloud.html#tag/Locations/operation/Delete%20Sub-Location
         """
         params = {
             "subLocationId": sub_location_id,
+            "endDate": end_date,
         }
+        params = {k: v for k, v in params.items() if v is not None}
         result: Result = self.adapter.delete(
+            f"/cloud/json/location/{location_id}/subs",
+            ep_params=params,
+        )
+        return result
+
+    def get_sub_locations_history(
+        self,
+        location_id: int,
+        start_date: str,
+        end_date: str = None,
+        parents: bool = None,
+    ) -> Result:
+        """
+        Get Sub-Locations History.
+
+        Get the history of parent or child location associations of this location.
+
+        Args:
+            location_id: Location ID (required)
+            start_date: Start date (required)
+            end_date: End date
+            parents: True for the history of parent locations, False for child
+                locations
+
+        Returns:
+            Result: API response with a `locations` list. Each item has the
+            associated `location`, `startDate`, and, once the association
+            ended, `endDate` and `endReason` (1 relation extended, 2 parent
+            deleted, 3 child deleted, 4 API call, 5 resident discharged,
+            6 resident transferred).
+
+        Reference:
+            https://app.peoplepowerco.com/cloud/apidocs/cloud.html#tag/Locations/operation/Get%20Sub-Locations
+        """
+        params = {
+            "startDate": start_date,
+            "endDate": end_date,
+            "parents": parents,
+        }
+        params = {k: v for k, v in params.items() if v is not None}
+        result: Result = self.adapter.get(
             f"/cloud/json/location/{location_id}/subs",
             ep_params=params,
         )
@@ -832,6 +824,7 @@ class Locations(API):
         escalation_type: int | List[int] = None,
         priority: int | List[int] = None,
         analytic_key: str = None,
+        location_tag: str | list[str] = None,
     ):
         """
         Get escalations matching the search parameters.
@@ -855,6 +848,8 @@ class Locations(API):
                 3=Call for help, 16=Device offline
             priority: Priority(ies): 1=Normal, 2=High, 3=Urgent
             analytic_key: Optional analytic API key for bot access
+            location_tag: Location tag(s). Used with ``organization_id`` only, to
+                select escalations from locations that have any of the tags.
 
         Returns:
             Result: API response containing the list of escalations
@@ -871,6 +866,7 @@ class Locations(API):
             "status": status,
             "escalationType": escalation_type,
             "priority": priority,
+            "locationTag": location_tag,
         }
         params = {k: v for k, v in params.items() if v is not None}
         headers = None

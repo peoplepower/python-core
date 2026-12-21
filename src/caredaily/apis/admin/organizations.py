@@ -29,6 +29,8 @@ class Organizations(API):
         organization_id: int = None,
         domain_name: str = None,
         name: str = None,
+        admin_id: str = None,
+        staff_id: str = None,
     ) -> Result:
         """
         Retrieve organizations information.
@@ -37,6 +39,8 @@ class Organizations(API):
             organization_id: Specific organization ID to get information about
             domain_name: Exact domain name to search for
             name: First characters of organization name to search for
+            admin_id: Get the result as called by this admin user
+            staff_id: Get the result as called by this staff user
 
         Returns:
             Result: API response with organizations data
@@ -48,6 +52,8 @@ class Organizations(API):
             "organizationId": organization_id,
             "domainName": domain_name,
             "name": name,
+            "adminId": admin_id,
+            "staffId": staff_id,
         }
         params = {k: v for k, v in params.items() if v is not None}
         headers = self.adapter._get_headers(key_type=APIKeyType.USER, api_key=self.adapter._headers.get('ADMIN_KEY'))
@@ -370,6 +376,65 @@ class Organizations(API):
             "/espapi/admin/json/notificationTemplates",
             ep_params=params,
             ep_data=template.encode("utf-8"),
+            ep_headers=headers,
+        )
+        return result
+
+    def get_notification_templates(
+        self,
+    ) -> Result:
+        """
+        Get Notification Templates.
+
+        Get the list of all uploaded notification templates, without their content.
+        Available only to administrators with system configuration access.
+
+        Returns:
+            Result: API response with a list of templates, each with `name`,
+            `brand`, `lang` and `originalSize`
+
+        Reference:
+            https://app.peoplepowerco.com/cloud/apidocs/admin.html#tag/Notifications/operation/Get%20Notification%20Templates
+        """
+        headers = self.adapter._get_headers(key_type=APIKeyType.USER, api_key=self.adapter._headers.get('ADMIN_KEY'))
+        result: Result = self.adapter.get(
+            "/espapi/admin/json/notificationTemplates",
+            ep_headers=headers,
+        )
+        return result
+
+    def delete_notification_template(
+        self,
+        name: str,
+        brand: str,
+        lang: str,
+    ) -> Result:
+        """
+        Delete Notification Template.
+
+        Delete an uploaded notification template. Available only to administrators
+        with system configuration access.
+
+        Args:
+            name: Template name with a relative path, like `bots/report.vm` (required)
+            brand: Template brand (required)
+            lang: Template language (required)
+
+        Returns:
+            Result: API response confirming the deletion
+
+        Reference:
+            https://app.peoplepowerco.com/cloud/apidocs/admin.html#tag/Notifications/operation/Delete%20Notification%20Template
+        """
+        params = {
+            "name": name,
+            "brand": brand,
+            "lang": lang,
+        }
+        headers = self.adapter._get_headers(key_type=APIKeyType.USER, api_key=self.adapter._headers.get('ADMIN_KEY'))
+        result: Result = self.adapter.delete(
+            "/espapi/admin/json/notificationTemplates",
+            ep_params=params,
             ep_headers=headers,
         )
         return result

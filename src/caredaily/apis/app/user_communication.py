@@ -266,6 +266,8 @@ class UserCommunication(API):
                 - priority: Minimum event priority
                 - priorityTo: Maximum event priority
                 - escalationTypes: Escalation types to filter events
+                - subOrgs: Include events from all sub-organizations. Used with
+                  organizationId only. Default is false.
             notification_token: Push notification token of the mobile device
             app_name: Mobile app name. Required if notification_token is given.
 
@@ -289,20 +291,28 @@ class UserCommunication(API):
 
     def get_event_subscriptions(
         self,
+        staff_id: str = None,
     ) -> Result:
         """
         Get Event Subscriptions.
 
         Get all event subscriptions of the signed in user.
 
+        Args:
+            staff_id: Get the result as called by this staff user
+
         Returns:
-            Result: API response with a `subscriptions` list
+            Result: API response with a `subscriptions` list. Organization
+            subscriptions include `subOrgs` when they cover sub-organizations.
 
         Reference:
             https://app.peoplepowerco.com/cloud/apidocs/cloud.html#tag/Location-Events/operation/Get%20Event%20Subscriptions
         """
+        params = {"staffId": staff_id}
+        params = {k: v for k, v in params.items() if v is not None}
         result: Result = self.adapter.get(
             "/cloud/json/eventSubscriptions",
+            ep_params=params if params else None,
         )
         return result
 
@@ -378,12 +388,11 @@ class UserCommunication(API):
         Post Crowd Feedback.
 
         Crowd feedback is first delivered to a support email for moderation.
-        If the feedback is unique, then the support staff will make it public for other users to vote on.
 
         Args:
             feedback_data: Feedback data including feedback object with appName, appVersion, type,
-                          subject, email, deviceId, deviceModel, deviceOs, productId,
-                          productCategory, viewer, description (required)
+                          subject, email, deviceId, deviceModel, deviceOs, viewer,
+                          description (required)
             user_id: Send a feedback for this user by an administrator
             brand: Application brand
 
@@ -405,47 +414,46 @@ class UserCommunication(API):
         )
         return result
 
-    def get_feedback_by_search(
+    def get_feedback(
         self,
-        app_name: str,
-        feedback_type: int,
-        length: int,
+        app_name: str = None,
+        feedback_type: int = None,
         start_pos: int = None,
-        product_id: int = None,
-        product_category: int = None,
-        disabled: bool = None,
+        length: int = None,
+        start_date: str = None,
+        end_date: str = None,
     ) -> Result:
         """
-        Get Crowd Feedback by Searching.
+        Get Crowd Feedback.
 
-        Search for feedback items by app name and type.
+        Get the signed in user's own crowd feedback.
 
         Args:
-            app_name: Unique name / identifier of the app or product (required)
-            feedback_type: 1 - New feature request, 2 - Problem report (required)
-            length: Number of records to return (required)
+            app_name: Unique name / identifier of the app or product
+            feedback_type: 1 - New feature request, 2 - Problem report
             start_pos: Index of the first record to be returned
-            product_id: Filter the response by product ID. Multiple values supported.
-            product_category: Filter the response by product category. Multiple values supported.
-            disabled: Return not enabled feedbacks as well
+            length: Number of records to return. The server default is 100.
+            start_date: Return feedback created at or after this date
+            end_date: Return feedback created before this date
 
         Returns:
             Result: API response with list of feedback items
 
         Reference:
-            https://app.peoplepowerco.com/cloud/apidocs/cloud.html#tag/User-Communications/operation/Get%20Crowd%20Feedback%20by%20Searching
+            https://app.peoplepowerco.com/cloud/apidocs/cloud.html#tag/User-Communications/operation/Get%20user's%20own%20Crowd%20Feedback%20by%20searching
         """
         params = {
+            "appName": app_name,
+            "type": feedback_type,
             "startPos": start_pos,
             "length": length,
-            "productId": product_id,
-            "productCategory": product_category,
-            "disabled": disabled,
+            "startDate": start_date,
+            "endDate": end_date,
         }
         params = {k: v for k, v in params.items() if v is not None}
         result: Result = self.adapter.get(
-            f"/cloud/json/feedback/{app_name}/{feedback_type}",
-            ep_params=params,
+            "/cloud/json/feedback",
+            ep_params=params if params else None,
         )
         return result
 
@@ -462,38 +470,14 @@ class UserCommunication(API):
             feedback_id: Specific feedback ID (required)
 
         Returns:
-            Result: API response with feedback item
+            Result: API response with the feedback item, including its
+            `creationDate` and `creationDateMs`
 
         Reference:
             https://app.peoplepowerco.com/cloud/apidocs/cloud.html#tag/User-Communications/operation/Get%20Specific%20Crowd%20Feedback
         """
         result: Result = self.adapter.get(
             f"/cloud/json/feedback/{feedback_id}",
-        )
-        return result
-
-    def vote_for_feedback(
-        self,
-        feedback_id: int,
-        rank: int,
-    ) -> Result:
-        """
-        Vote for Feedback.
-
-        Vote for or remove a vote from a feedback item.
-
-        Args:
-            feedback_id: Feedback ID to vote on (required)
-            rank: 1 to cast a vote, 0 to remove a vote (required)
-
-        Returns:
-            Result: API response confirming vote
-
-        Reference:
-            https://app.peoplepowerco.com/cloud/apidocs/cloud.html#tag/User-Communications/operation/Vote%20for%20Feedback
-        """
-        result: Result = self.adapter.put(
-            f"/cloud/json/feedback/{feedback_id}/{rank}",
         )
         return result
 
@@ -561,8 +545,8 @@ class UserCommunication(API):
         """
         Answer Questions.
 
-        After answering a question, if the question is aggregated publicly then the user
-        should also see how other people voted.
+        A user can skip the question or prefer to not answer it by setting the
+        corresponding answer status.
 
         Args:
             location_id: Location ID to answer questions (required)

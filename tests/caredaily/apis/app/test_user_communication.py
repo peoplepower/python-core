@@ -211,7 +211,15 @@ class TestUserCommunication(unittest.TestCase):
         self.mock_adapter.get.assert_called_once()
         args, kwargs = self.mock_adapter.get.call_args
         self.assertEqual(args[0], '/cloud/json/eventSubscriptions')
+        self.assertIsNone(kwargs['ep_params'])
         self.assertEqual(result, {'subscriptions': []})
+
+    def test_get_event_subscriptions_as_staff(self):
+        self.mock_adapter.get.return_value = {'subscriptions': []}
+        self.uc.get_event_subscriptions(staff_id='staff-1')
+        args, kwargs = self.mock_adapter.get.call_args
+        self.assertEqual(args[0], '/cloud/json/eventSubscriptions')
+        self.assertEqual(kwargs['ep_params'], {'staffId': 'staff-1'})
 
     def test_delete_event_subscriptions(self):
         self.mock_adapter.delete.return_value = {'resultCode': 0}
@@ -287,35 +295,38 @@ class TestUserCommunication(unittest.TestCase):
         self.assertEqual(kwargs['ep_params']['userId'], 1)
         self.assertEqual(kwargs['ep_params']['brand'], 'test_brand')
 
-    def test_get_feedback_by_search(self):
+    def test_get_feedback(self):
         self.mock_adapter.get.return_value = {'feedbacks': []}
-        result = self.uc.get_feedback_by_search(
-            app_name='test_app',
-            feedback_type=1,
-            length=10
-        )
+        result = self.uc.get_feedback()
         self.mock_adapter.get.assert_called_once()
         args, kwargs = self.mock_adapter.get.call_args
-        self.assertEqual(args[0], '/cloud/json/feedback/test_app/1')
-        self.assertEqual(kwargs['ep_params']['length'], 10)
+        self.assertEqual(args[0], '/cloud/json/feedback')
+        self.assertIsNone(kwargs['ep_params'])
         self.assertEqual(result, {'feedbacks': []})
 
-    def test_get_feedback_by_search_with_filters(self):
+    def test_get_feedback_with_filters(self):
         self.mock_adapter.get.return_value = {'feedbacks': []}
-        result = self.uc.get_feedback_by_search(
+        self.uc.get_feedback(
             app_name='test_app',
-            feedback_type=1,
-            length=10,
+            feedback_type=2,
             start_pos=0,
-            product_id=5,
-            product_category=3,
-            disabled=False
+            length=10,
+            start_date='2026-12-01T00:00:00Z',
+            end_date='2026-12-21T00:00:00Z',
         )
         args, kwargs = self.mock_adapter.get.call_args
-        self.assertEqual(kwargs['ep_params']['startPos'], 0)
-        self.assertEqual(kwargs['ep_params']['productId'], 5)
-        self.assertEqual(kwargs['ep_params']['productCategory'], 3)
-        self.assertEqual(kwargs['ep_params']['disabled'], False)
+        self.assertEqual(args[0], '/cloud/json/feedback')
+        self.assertEqual(
+            kwargs['ep_params'],
+            {
+                'appName': 'test_app',
+                'type': 2,
+                'startPos': 0,
+                'length': 10,
+                'startDate': '2026-12-01T00:00:00Z',
+                'endDate': '2026-12-21T00:00:00Z',
+            },
+        )
 
     def test_get_specific_feedback(self):
         self.mock_adapter.get.return_value = {'feedback': {}}
@@ -324,14 +335,6 @@ class TestUserCommunication(unittest.TestCase):
         args, kwargs = self.mock_adapter.get.call_args
         self.assertEqual(args[0], '/cloud/json/feedback/123')
         self.assertEqual(result, {'feedback': {}})
-
-    def test_vote_for_feedback(self):
-        self.mock_adapter.put.return_value = {'voted': True}
-        result = self.uc.vote_for_feedback(feedback_id=123, rank=1)
-        self.mock_adapter.put.assert_called_once()
-        args, kwargs = self.mock_adapter.put.call_args
-        self.assertEqual(args[0], '/cloud/json/feedback/123/1')
-        self.assertEqual(result, {'voted': True})
 
     def test_get_survey_questions(self):
         self.mock_adapter.get.return_value = {'survey': {}}

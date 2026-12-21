@@ -5,7 +5,6 @@
 # ]
 # ///
 
-import json
 from typing import Dict, List, Optional
 
 from ...models import (
@@ -28,49 +27,71 @@ class Devices(API):
     def register_device(
         self,
         device_id: str,
-        location_id: int,
-        device_type: int,
+        location_id: int = None,
+        device_type: int = None,
         description: str = None,
-        model_id: str = None,
-        start_date_ms: int = None,
+        model_id: int = None,
+        start_date: int | str = None,
         goal_id: int = None,
-        new_device: bool = None,
         user_id: int = None,
-    ):
+        proxy_id: str = None,
+        auth_token: bool = None,
+        properties: list[dict] = None,
+        activation_key: str = None,
+    ) -> Result:
         """
-        Register a new device to a location.
+        Register a Device.
+
+        The registration response describes how the device should connect to the
+        cloud server instance.
 
         Args:
-            device_id: Unique device identifier
-            location_id: Location ID to register the device to
-            device_type: Device type identifier
-            description: Optional device description
-            model_id: Optional device model identifier
-            start_date_ms: Start date in milliseconds since epoch
-            goal_id: Optional goal ID for the device
-            new_device: Whether this is a new device
-            user_id: Optional user ID (requires admin permissions)
+            device_id: Globally unique device ID, 50 characters or fewer, without
+                '/', '%', '#' or '+' (required)
+            location_id: Location to add the device to. Required when called by a
+                user.
+            device_type: Device type. Optional, but recommended.
+            description: Device nickname / description
+            model_id: Device model ID
+            start_date: Registration time in milliseconds or ISO 8601. Inbound
+                measurements with an earlier timestamp are ignored.
+            goal_id: Device usage goal ID
+            user_id: User ID associated with a personal device
+            proxy_id: Send the add device command to this proxy
+            auth_token: Request an authentication token for bi-directional
+                authentication
+            properties: Device properties to set at registration, each with
+                `name`, `value` and an optional `index`
+            activation_key: Device activation key, sent as the `ACTIVATION_KEY`
+                header when there is no API key
 
         Returns:
-            Result: API response with device registration result
+            Result: API response with the registration result and connection
+            details
 
         Reference:
-            https://app.peoplepowerco.com/cloud/apidocs/cloud.html#register-a-device
+            https://app.peoplepowerco.com/cloud/apidocs/cloud.html#tag/Devices/operation/Register%20a%20Device
         """
         params = {
+            "deviceId": device_id,
             "locationId": location_id,
             "deviceType": device_type,
             "desc": description,
             "modelId": model_id,
-            "startDate": start_date_ms,
+            "startDate": start_date,
             "goalId": goal_id,
-            "newDevice": new_device,
             "userId": user_id,
+            "proxyId": proxy_id,
+            "authToken": auth_token,
         }
         params = {k: v for k, v in params.items() if v is not None}
+        body = {"properties": properties} if properties is not None else None
+        headers = {"ACTIVATION_KEY": activation_key} if activation_key else None
         result: Result = self.adapter.post(
-            f"/cloud/json/devices/{device_id}",
+            "/cloud/json/devices",
             ep_params=params,
+            ep_json=body,
+            ep_headers=headers,
         )
         return result
 
@@ -242,7 +263,7 @@ class Devices(API):
         result: Result = self.adapter.put(
             f"/cloud/json/devices/{device_id}",
             ep_params=params,
-            ep_json=json.dumps(body) if body else None,
+            ep_json=body if body else None,
         )
         return result
 
@@ -400,18 +421,24 @@ class Devices(API):
         self,
         device_id: str,
         location_id: int,
-        properties: List[Dict],
-    ):
+        properties: list[dict],
+    ) -> Result:
         """
-        Set device properties.
+        Set Device Properties.
+
+        Associate extra key/value information with a device.
 
         Args:
-            device_id: Device ID to set properties for
-            location_id: Location ID containing the device
-            properties: List of property dictionaries with name, value, and optional index
+            device_id: Device ID (required)
+            location_id: Location ID of the device (required)
+            properties: Property objects (required), each containing:
+                - name: Property name, up to 250 characters
+                - value: Property value, up to 10000 characters
+                - index: Optional property index, up to 50 characters
+                The server truncates longer values and indexes.
 
         Returns:
-            Result: API response confirming property updates
+            Result: API response confirming the update
 
         Reference:
             https://app.peoplepowerco.com/cloud/apidocs/cloud.html#tag/Devices/operation/Set%20Device%20Properties
@@ -419,11 +446,11 @@ class Devices(API):
         params = {
             "locationId": location_id,
         }
-        body = {"properties": properties}
-        result: Result = self.adapter.put(
+        body = {"property": properties}
+        result: Result = self.adapter.post(
             f"/cloud/json/devices/{device_id}/properties",
             ep_params=params,
-            ep_json=json.dumps(body),
+            ep_json=body,
         )
         return result
 
@@ -521,63 +548,43 @@ class Devices(API):
         )
         return result
 
-    def get_firmware_update_jobs(
-        self,
-        device_id: str,
-        location_id: int,
-    ):
-        """
-        Get firmware update jobs for a device.
-
-        Args:
-            device_id: Device ID to get firmware jobs for
-            location_id: Location ID containing the device
-
-        Returns:
-            Result: API response containing firmware update jobs
-
-        Reference:
-            https://app.peoplepowerco.com/cloud/apidocs/cloud.html#tag/Devices/operation/Get%20Firmware%20Update%20Jobs
-        """
-        params = {
-            "locationId": location_id,
-        }
-        result: Result = self.adapter.get(
-            f"/cloud/json/devices/{device_id}/firmware",
-            ep_params=params,
-        )
-        return result
-
     def set_firmware_update_status(
         self,
         device_id: str,
         location_id: int,
         status: int,
-        job_id: int = None,
-    ):
+        index: str = None,
+        start_date: str = None,
+    ) -> Result:
         """
-        Set firmware update status for a device.
+        Set Firmware Update Status.
+
+        Approve or decline a firmware update job that is not forced. The user can
+        schedule the update after a specific date and time.
 
         Args:
-            device_id: Device ID to set firmware status for
-            location_id: Location ID containing the device
-            status: Firmware update status code
-            job_id: Optional firmware job ID
+            device_id: Device ID (required)
+            location_id: Device location ID (required)
+            status: New job status: 2 - approved, 3 - declined (required)
+            index: Update the firmware of this device part
+            start_date: Firmware update start date
 
         Returns:
-            Result: API response confirming status update
+            Result: API response confirming the status update
 
         Reference:
             https://app.peoplepowerco.com/cloud/apidocs/cloud.html#tag/Devices/operation/Set%20Firmware%20Update%20Status
         """
         params = {
             "locationId": location_id,
+            "deviceId": device_id,
             "status": status,
-            "jobId": job_id,
+            "index": index,
+            "startDate": start_date,
         }
         params = {k: v for k, v in params.items() if v is not None}
         result: Result = self.adapter.put(
-            f"/cloud/json/devices/{device_id}/firmware",
+            "/cloud/json/fwupdate",
             ep_params=params,
         )
         return result
@@ -622,48 +629,6 @@ class Devices(API):
         if firmware is not None:
             params["firmware"] = firmware
         result: Result = self.adapter.get(
-            "/cloud/json/fwupdate",
-            ep_params=params,
-        )
-        return result
-
-    def set_firmware_update_status_v2(
-        self,
-        device_id: str,
-        status: int,
-        location_id: int,
-        index: str = None,
-        start_date: str = None,
-    ) -> Result:
-        """
-        Set Firmware Update Status.
-
-        Approve or decline a not forced firmware update job.
-        The user can schedule the update after specific date and time.
-
-        Args:
-            device_id: Device ID (required)
-            status: New job status: 2 - approved, 3 - declined (required)
-            location_id: Device location ID (required)
-            index: Update firmware of specific device part
-            start_date: Firmware update start date
-
-        Returns:
-            Result: API response confirming status update
-
-        Reference:
-            https://app.peoplepowerco.com/cloud/apidocs/cloud.html#tag/Devices/operation/Set%20Firmware%20Update%20Status
-        """
-        params = {
-            "locationId": location_id,
-            "deviceId": device_id,
-            "status": status,
-        }
-        if index is not None:
-            params["index"] = index
-        if start_date is not None:
-            params["startDate"] = start_date
-        result: Result = self.adapter.put(
             "/cloud/json/fwupdate",
             ep_params=params,
         )
@@ -890,7 +855,7 @@ class Devices(API):
         result: Result = self.adapter.post(
             f"/cloud/json/devices/{device_id}/sensitivityMap",
             ep_params=params,
-            ep_json=json.dumps(body),
+            ep_json=body,
         )
         return result
 
@@ -961,7 +926,7 @@ class Devices(API):
         result: Result = self.adapter.post(
             f"/cloud/json/devices/{device_id}/voip",
             ep_params=params,
-            ep_json=json.dumps(body),
+            ep_json=body,
         )
         return result
 
@@ -1025,7 +990,7 @@ class Devices(API):
         result: Result = self.adapter.put(
             f"/cloud/json/devices/{device_id}/voipCall",
             ep_params=params,
-            ep_json=json.dumps(body),
+            ep_json=body,
         )
         return result
 
@@ -1053,46 +1018,6 @@ class Devices(API):
         result: Result = self.adapter.delete(
             f"/cloud/json/devices/{device_id}/voipCall",
             ep_params=params,
-        )
-        return result
-
-    def register_device_v2(
-        self,
-        device_data: Dict,
-        auth_token: bool = None,
-        start_date: str = None,
-    ) -> Result:
-        """
-        Register a Device.
-
-        Registration response will describe how the device should connect to the cloud server instance.
-
-        Args:
-            device_data: Device data as JSON object with 'device' key containing:
-                - deviceId: Device ID (required, max 50 chars, no '/', '%', '#', '+')
-                - deviceType: Device type (required)
-                - locationId: Location ID (required)
-                - desc: Device description (optional)
-                - modelId: Device model ID (optional)
-                - goalId: Goal ID (optional)
-            auth_token: Request an authentication token for bi-directional authentication
-            start_date: Start date in milliseconds or ISO 8601 format
-
-        Returns:
-            Result: API response with device registration result and connection details
-
-        Reference:
-            https://app.peoplepowerco.com/cloud/apidocs/cloud.html#tag/Devices/operation/Register%20a%20Device
-        """
-        params = {}
-        if auth_token is not None:
-            params["authToken"] = auth_token
-        if start_date is not None:
-            params["startDate"] = start_date
-        result: Result = self.adapter.post(
-            "/cloud/json/devices",
-            ep_params=params if params else None,
-            ep_json=device_data,
         )
         return result
 
@@ -1284,37 +1209,5 @@ class Devices(API):
         """
         result: Result = self.adapter.get(
             f"/cloud/json/locations/{location_id}/deviceActivation/{device_type}",
-        )
-        return result
-
-    def set_device_properties_v2(
-        self,
-        device_id: str,
-        properties: List[Dict],
-    ) -> Result:
-        """
-        Set Device Properties.
-
-        Set properties for a device.
-
-        Args:
-            device_id: Device ID (required)
-            properties: List of property objects, each containing:
-                - name: Property name
-                - value: Property value
-                - index: Optional property index
-
-        Returns:
-            Result: API response confirming properties set
-
-        Reference:
-            https://app.peoplepowerco.com/cloud/apidocs/cloud.html#tag/Devices/operation/Set%20Device%20Properties
-        """
-        data = {
-            "properties": properties,
-        }
-        result: Result = self.adapter.post(
-            f"/cloud/json/devices/{device_id}/properties",
-            ep_json=data,
         )
         return result

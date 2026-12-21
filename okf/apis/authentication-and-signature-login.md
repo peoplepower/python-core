@@ -5,7 +5,7 @@ description: The Authentication API's endpoints, TOTP factors, and the working t
 resource: peoplepower/python-core:src/caredaily/apis/app/authentication.py
 tags: [python-core, auth, rsa, login]
 status: draft
-generated: { by: claude_code/claude-fable-5, at: 2026-09-11T00:00:00Z }
+generated: { by: claude_code/claude-opus-5-5, at: 2026-12-21T00:00:00Z }
 stale_after: 2027-03-11T00:00:00Z
 sources:
   - id: auth
@@ -42,6 +42,9 @@ Working recipe as of 2026-07-07, both user and admin flows[^auth][^webcore]:
 1. `GET /cloud/json/signatureKey` returns a base64 DER (PKCS#8) private key;
    the server keeps the public half. Pass `endUser=true` for the regular-user
    flow (enables passwordless step 1); omit it for admin.
+   Since spec v68 the response has `step2` (true for administrator, service
+   or staff 2nd-step login); `admin` is a deprecated alias of it, and the
+   endpoint accepts end-user, administrator, service or staff API keys.
 2. First `/login` call with `sign=true` (+password for admin, no password for
    the endUser flow) returns a temporary key.
 3. Sign the temp key's UTF-8 bytes with PKCS#1 v1.5 + SHA-512

@@ -1,5 +1,9 @@
 # Log
 
+## 2026-12-21
+
+* **Update**: Server API spec v67 → v68. No API classes added or removed. Added `UserCommunication.get_feedback`, admin `Organizations.get_notification_templates` / `delete_notification_template`, and bot `Analytic.add_ticket_comment`; new filters `location_tag` on `get_escalations`, `staff_id` on `get_event_subscriptions`, `admin_id` / `staff_id` on admin `get_organizations`. Added `Locations.get_sub_locations_history` (`GET /cloud/json/location/{locationId}/subs`, missing since before v67). Removed `UserCommunication.get_feedback_by_search` and `vote_for_feedback`. Confirmed against the server that the spec's `/clouse/json/openai` and `openaiToken` paths are a typo for `/cloud/json/`, which the `AI` class already calls. Updated the api-surface and authentication concepts (signature key `step2`).
+
 ## 2026-12-08
 
 * **Update**: Server API spec v65 → v67. No API classes added or removed. Added event subscriptions on `UserCommunication`; staff, `add_brand` and `upload_notification_template` on admin `Organizations`; `Devices.lock_preregistered_devices`. Removed `UserCommunication.support`, `DeviceMeasurements.send_device_commands`, and bot `Analytic.set_device_parameters` / `inject_device_parameters`. Updated the api-surface concept.

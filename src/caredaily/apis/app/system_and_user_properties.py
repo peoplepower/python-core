@@ -145,7 +145,8 @@ class SystemAndUserProperties(API):
         The application may update several user properties simultaneously.
 
         Args:
-            properties: Dictionary of property names to values, or list of property objects
+            properties: Dictionary of property names to values, or list of property objects.
+                A name can be 250 characters and a value 10000.
             user_id: User ID, used by an account with administrative privileges to update the properties for another user
 
         Returns:
